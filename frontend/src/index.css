@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Palette "Aubergine et lilas" : #3A2A4D, #E4DDEE, chaleur #F5B83D */
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --color-plum: #3a2a4d;        /* principale 1 : fond */
+  --color-plum-deep: #2e2140;   /* champs, zones creuses */
+  --color-plum-card: #45355a;   /* cartes */
+  --color-plum-raised: #54426b; /* boutons secondaires, encarts */
+  --color-lilac: #e4ddee;       /* principale 2 : texte, cases claires */
+  --color-lilac-muted: #b6aac8; /* texte secondaire */
+  --color-lilac-dim: #8c7ba8;   /* cases sombres, texte discret */
+  --color-gold: #f5b83d;        /* chaleur : actions, accents */
+  --color-gold-soft: #f7d57f;   /* surbrillance case claire */
+  --color-gold-deep: #e3b04b;   /* surbrillance case sombre */
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body { @apply bg-plum text-lilac font-sans antialiased; }
+  ::selection { @apply bg-gold text-plum; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-gold; }
+  dialog::backdrop { background: rgb(30 20 42 / 0.7); backdrop-filter: blur(3px); }
+}
