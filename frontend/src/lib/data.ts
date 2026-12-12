@@ -1,4 +1,5 @@
-// TODO: demo data until the API exists (users P4, stats/tournaments P5, live games P2).
+// TODO: demo data until the API covers it (friends P4, tournaments P5, live games P2).
+// Accounts, ELO, stats, history and leaderboard come from the backend.
 export const ONLINE = 1284
 
 export const cadences = [
@@ -21,22 +22,23 @@ export const friends = [
   { name: 'Nina', elo: 1395, status: 'Hors ligne' },
 ]
 
-export const leaderboard = [
-  { name: 'Hugo', elo: 1412 },
-  { name: 'Nina', elo: 1395 },
-  { name: 'Léa', elo: 1284 },
-  { name: 'Alex_64', elo: 1248 },
-  { name: 'Camille', elo: 1186 },
-]
+export const resultLabel = { win: 'Victoire', loss: 'Défaite', draw: 'Nulle' } as const
 
-export const stats = { games: 42, wins: 24, draws: 6, losses: 12, best: 1286, month: +86 }
+export const reasonLabel: Record<string, string> = {
+  checkmate: 'Échec et mat',
+  stalemate: 'Pat',
+  repetition: 'Triple répétition',
+  material: 'Matériel insuffisant',
+  fifty: 'Règle des 50 coups',
+  resign: 'Abandon',
+  agreement: 'Nulle acceptée',
+  time: 'Temps écoulé',
+}
 
-export const history = [
-  { opponent: 'Léa', result: 'Victoire', cadence: 'Blitz 3+2', date: 'Hier' },
-  { opponent: 'IA · Niveau 2', result: 'Victoire', cadence: 'Rapide 10+0', date: 'Lun.' },
-  { opponent: 'Hugo', result: 'Défaite', cadence: 'Bullet 1+0', date: 'Dim.' },
-  { opponent: 'Camille', result: 'Nulle', cadence: 'Blitz 3+2', date: 'Sam.' },
-]
+export function cadenceLabel(id: string) {
+  const c = cadences.find((c) => c.id === id)
+  return c ? `${c.name} ${c.time}` : id
+}
 
 export const tournament = {
   name: 'L’arène du campus',

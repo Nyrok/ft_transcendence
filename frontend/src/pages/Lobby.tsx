@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import { Avatar, OnlineDot, btn, card, eyebrow } from '../components/ui'
 import { useAuth } from '../lib/auth'
-import { aiLevels, cadences, friends, history, liveGame, stats, tournament } from '../lib/data'
+import { aiLevels, cadenceLabel, cadences, friends, liveGame, resultLabel, tournament } from '../lib/data'
 
 export default function Lobby() {
   const { user } = useAuth()
@@ -11,6 +11,7 @@ export default function Lobby() {
   const [cadence, setCadence] = useState<string>('blitz')
   const [level, setLevel] = useState(2)
   const online = friends.filter((f) => f.status !== 'Hors ligne')
+  const { stats, history } = user!
 
   return (
     <AppShell>
@@ -79,12 +80,12 @@ export default function Lobby() {
               <section className={`${card} p-6 sm:p-8`}>
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-2xl font-bold">Votre progression</h2>
-                  <span className="text-xs text-lilac-muted">30 derniers jours</span>
+                  <span className="text-xs text-lilac-muted">Parties en ligne classées</span>
                 </div>
                 <dl className="mt-6 grid grid-cols-3 gap-4">
                   {[
-                    [user?.elo.toLocaleString('fr-FR'), 'ELO Blitz'],
-                    [`${Math.round((stats.wins / stats.games) * 100)} %`, 'Victoires'],
+                    [user?.elo.toLocaleString('fr-FR'), 'ELO'],
+                    [`${stats.games ? Math.round((stats.wins / stats.games) * 100) : 0} %`, 'Victoires'],
                     [stats.games, 'Parties'],
                   ].map(([v, l]) => (
                     <div key={l as string}>
@@ -95,23 +96,27 @@ export default function Lobby() {
                 </dl>
                 <h3 className="mt-8 text-sm font-semibold text-lilac-muted">Dernières parties</h3>
                 <ul className="mt-3 divide-y divide-lilac/10">
-                  {history.map((h, i) => (
-                    <li key={i} className="flex items-center justify-between py-3 text-sm">
-                      <span>
-                        {h.opponent} <span className="text-lilac-muted">· {h.cadence}</span>
+                  {history.map((h) => (
+                    <li key={h.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                      <span className="min-w-0 truncate">
+                        {h.opponent} <span className="text-lilac-muted">· {cadenceLabel(h.cadence)}</span>
                       </span>
-                      <span className="flex items-center gap-4">
-                        <span className="text-lilac-muted">{h.date}</span>
+                      <span className="flex shrink-0 items-center gap-4">
+                        <span className="text-lilac-muted">
+                          {new Date(h.date.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                        </span>
+                        <span className="w-10 text-right tabular-nums text-lilac-muted">{h.delta > 0 ? `+${h.delta}` : h.delta}</span>
                         <span
                           className={`w-20 rounded-md px-2 py-1 text-center text-xs font-semibold ${
-                            h.result === 'Victoire' ? 'bg-gold text-plum' : h.result === 'Nulle' ? 'bg-plum-raised' : 'bg-plum-deep text-lilac-muted'
+                            h.result === 'win' ? 'bg-gold text-plum' : h.result === 'draw' ? 'bg-plum-raised' : 'bg-plum-deep text-lilac-muted'
                           }`}
                         >
-                          {h.result}
+                          {resultLabel[h.result]}
                         </span>
                       </span>
                     </li>
                   ))}
+                  {history.length === 0 && <li className="py-3 text-sm text-lilac-muted">Pas encore de partie. La première vous attend.</li>}
                 </ul>
               </section>
             </div>

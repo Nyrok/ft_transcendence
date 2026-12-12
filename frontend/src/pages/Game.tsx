@@ -5,16 +5,18 @@ import AppShell from '../components/AppShell'
 import Board from '../components/Board'
 import { Avatar, Dialog, OnlineDot, btn, card } from '../components/ui'
 import { useAuth } from '../lib/auth'
-import { aiLevels, cadences, liveGame } from '../lib/data'
+import { aiLevels, cadences, liveGame, reasonLabel } from '../lib/data'
 
 type Mode = 'online' | 'ia' | 'direct'
 type End = { title: string; text: string }
+type Seat = { name: string; elo: number | null }
+type ServerPlayer = { pseudo: string; elo: number }
+type ChatLine = { from: string; text: string; time: string }
 
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 
-// TODO: stand-in opponent so the UI is playable today. Online games move to the
-// WebSocket server (P1/P2), the AI to the minimax engine (P5). Level 1 plays randomly,
-// higher levels take the best capture more often.
+// TODO: stand-in AI until the minimax engine (P5). Level 1 plays randomly,
+// higher levels take the best capture more often. Online games go through the backend.
 function stubMove(game: Chess, level: number): Move {
   const moves = game.moves({ verbose: true })
   const best = [...moves].sort((a, b) => (b.captured ? VALUE[b.captured] : 0) - (a.captured ? VALUE[a.captured] : 0))[0]
@@ -40,12 +42,13 @@ function useOnline() {
 export default function Game() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, refresh } = useAuth()
   const mode = (params.get('mode') ?? 'online') as Mode
   const cadence = cadences.find((c) => c.id === params.get('cadence')) ?? cadences[1]
   const level = aiLevels.find((l) => l.level === Number(params.get('level'))) ?? aiLevels[1]
-  const me: Color = 'w'
   const spectator = mode === 'direct'
+  const online = mode === 'online'
+  const [me, setMe] = useState<Color>('w')
 
   const game = useRef(new Chess()).current
   const [, rerender] = useReducer((n: number) => n + 1, 0)
@@ -53,17 +56,27 @@ export default function Game() {
   const [end, setEnd] = useState<End | null>(null)
   const [view, setView] = useState<number | null>(null) // ply being reviewed, null = live
   const [dialog, setDialog] = useState<'abandon' | 'nulle' | 'fin' | null>(null)
-  const [chat, setChat] = useState(
-    mode === 'ia' ? [] : [{ from: spectator ? liveGame.black.name : 'Léa', text: 'Bonne partie ! 👋', time: '14:32' }],
-  )
-  const online = useOnline()
+  const [chat, setChat] = useState<ChatLine[]>(spectator ? [{ from: liveGame.black.name, text: 'Bonne partie ! 👋', time: '14:32' }] : [])
+  const browserOnline = useOnline()
 
-  const opponent = spectator
+  // Online game state, driven by the backend over WebSocket.
+  const socket = useRef<WebSocket | null>(null)
+  const [link, setLink] = useState<'connecting' | 'open' | 'closed'>('connecting')
+  const [players, setPlayers] = useState<Record<Color, ServerPlayer> | null>(null)
+  const [drawOffer, setDrawOffer] = useState<'in' | 'out' | null>(null)
+  const [opponentOnline, setOpponentOnline] = useState(true)
+  const connected = online ? link === 'open' : browserOnline
+  const them: Color = me === 'w' ? 'b' : 'w'
+  const seat = (p: ServerPlayer): Seat => ({ name: p.pseudo, elo: p.elo })
+
+  const opponent: Seat = spectator
     ? liveGame.black
     : mode === 'ia'
       ? { name: `IA · Niveau ${level.level}`, elo: level.elo }
-      : { name: 'Léa', elo: 1284 }
-  const bottom = spectator ? liveGame.white : { name: user!.pseudo, elo: user!.elo }
+      : players
+        ? seat(players[them])
+        : { name: 'En attente d’un adversaire', elo: null }
+  const bottom: Seat = spectator ? liveGame.white : players ? seat(players[me]) : { name: user!.pseudo, elo: user!.elo }
 
   const history = game.history({ verbose: true })
   const last = history.at(-1)
@@ -95,7 +108,10 @@ export default function Game() {
     }
   }
 
+  const sendWs = (msg: object) => socket.current?.readyState === WebSocket.OPEN && socket.current.send(JSON.stringify(msg))
+
   function play(move: string | { from: Square; to: Square; promotion?: PieceSymbol }) {
+    if (online) return void sendWs({ t: 'move', ...(move as object) })
     const mover = game.turn()
     game.move(move)
     if (cadence.inc) setClock((c) => ({ ...c, [mover]: c[mover] + cadence.inc }))
@@ -104,9 +120,78 @@ export default function Game() {
     checkEnd()
   }
 
+  // Online: connect, seek an opponent, then mirror the server state. Reconnects on drops.
+  useEffect(() => {
+    if (!online) return
+    let stopped = false
+    let started = false
+    let retry: ReturnType<typeof setTimeout>
+    const secs = (c: Record<Color, number>) => ({ w: c.w / 1000, b: c.b / 1000 })
+    const line = (m: ChatLine) => ({ ...m, from: m.from === user!.pseudo ? 'Vous' : m.from })
+
+    function connect() {
+      const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
+      socket.current = ws
+      ws.onopen = () => {
+        setLink('open')
+        if (!started) ws.send(JSON.stringify({ t: 'seek', cadence: cadence.id }))
+      }
+      ws.onclose = (e) => {
+        setLink('closed')
+        if (!stopped && e.code !== 4000) retry = setTimeout(connect, 1500)
+      }
+      ws.onmessage = (e) => {
+        const m = JSON.parse(e.data)
+        if (m.t === 'game') {
+          started = true
+          game.reset()
+          m.moves.forEach((san: string) => game.move(san))
+          setMe(m.color)
+          setPlayers({ w: m.white, b: m.black })
+          setClock(secs(m.clock))
+          setChat(m.chat.map(line))
+          setDrawOffer(m.drawOffer ? 'in' : null)
+          setOpponentOnline(m.opponentOnline)
+          setView(null)
+          rerender()
+        } else if (m.t === 'move') {
+          game.move(m.san)
+          setClock(secs(m.clock))
+          setDrawOffer(null)
+          setView(null)
+          rerender()
+        } else if (m.t === 'draw') setDrawOffer('in')
+        else if (m.t === 'chat') setChat((c) => [...c, line(m)])
+        else if (m.t === 'presence') setOpponentOnline(m.online)
+        else if (m.t === 'end') {
+          const elo = `${m.delta > 0 ? '+' : ''}${m.delta} ELO · nouveau classement ${m.elo.toLocaleString('fr-FR')}`
+          const why = reasonLabel[m.reason] ?? m.reason
+          finish(
+            m.result === 'win'
+              ? { title: 'Victoire !', text: `${why}. ${elo}` }
+              : m.result === 'draw'
+                ? { title: 'Partie nulle', text: `${why}. ${elo}` }
+                : { title: 'Partie terminée', text: `${m.reason === 'resign' ? 'Vous avez abandonné' : why}. ${elo}` },
+          )
+          refresh()
+        }
+      }
+    }
+    connect()
+    return () => {
+      stopped = true
+      clearTimeout(retry)
+      const ws = socket.current!
+      ws.onmessage = null
+      // Closing a socket that is still connecting logs a browser warning: close it once open.
+      if (ws.readyState === WebSocket.CONNECTING) ws.onopen = () => ws.close()
+      else ws.close()
+    }
+  }, [])
+
   // Opponent / replay loop.
   useEffect(() => {
-    if (end) return
+    if (end || online) return
     if (spectator) {
       const next = liveGame.moves[game.history().length]
       if (!next) return
@@ -130,7 +215,7 @@ export default function Game() {
 
   const flagged = clock.w === 0 ? 'w' : clock.b === 0 ? 'b' : null
   useEffect(() => {
-    if (!flagged || end || spectator) return
+    if (!flagged || end || spectator || online) return
     finish(
       flagged === me
         ? { title: 'Temps écoulé', text: 'Votre pendule est tombée. 0–1' }
@@ -151,8 +236,10 @@ export default function Game() {
     e.preventDefault()
     const input = e.currentTarget.elements.namedItem('msg') as HTMLInputElement
     if (!input.value.trim()) return
+    const text = input.value.trim().slice(0, 300)
     const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    setChat([...chat, { from: 'Vous', text: input.value.trim().slice(0, 300), time }])
+    if (online) sendWs({ t: 'chat', text })
+    else setChat([...chat, { from: 'Vous', text, time }])
     input.value = ''
   }
 
@@ -160,18 +247,24 @@ export default function Game() {
     ? end.title
     : spectator
       ? `Au tour des ${game.turn() === 'w' ? 'Blancs' : 'Noirs'} · En direct`
-      : game.turn() === me
+      : online && !players
+        ? 'Recherche d’un adversaire…'
+        : online && !opponentOnline
+          ? `${opponent.name} s’est déconnecté · sa pendule tourne`
+          : drawOffer === 'in'
+            ? `${opponent.name} propose la nulle`
+            : game.turn() === me
         ? game.inCheck()
           ? 'Échec ! À vous de jouer'
           : 'À vous de jouer'
         : `${opponent.name} réfléchit…`
 
-  const player = (p: { name: string; elo: number }, color: Color) => (
+  const player = (p: Seat, color: Color) => (
     <div className={`${card} flex items-center gap-3 px-4 py-3`}>
       <Avatar name={p.name} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">
-          {p.name} <span className="ml-1 font-normal text-lilac-muted">{p.elo.toLocaleString('fr-FR')}</span>
+          {p.name} {p.elo !== null && <span className="ml-1 font-normal text-lilac-muted">{p.elo.toLocaleString('fr-FR')}</span>}
         </p>
         <p className="text-xs text-lilac-muted">{color === 'w' ? 'Blancs' : 'Noirs'}</p>
       </div>
@@ -200,7 +293,9 @@ export default function Game() {
                   ? `En direct · ${liveGame.spectators} spectateurs`
                   : mode === 'ia'
                     ? 'Entraînement · Partie non classée'
-                    : 'Partie classée · Recherche terminée'}
+                    : players
+                      ? 'Partie classée'
+                      : 'Partie classée · Recherche en cours'}
               </p>
             </div>
             <Link to="/lobby" className={btn('secondary')}>
@@ -210,11 +305,11 @@ export default function Game() {
 
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
             <div className="grid min-w-0 grid-cols-1 content-start gap-3">
-              {player(opponent, 'b')}
+              {player(opponent, them)}
               <Board
                 game={shown}
                 orientation={me}
-                playable={spectator || end || view !== null ? null : me}
+                playable={spectator || end || view !== null || (online && !players) ? null : me}
                 lastMove={shownLast}
                 onMove={(from, to, promotion) => play({ from, to, promotion })}
               />
@@ -223,11 +318,21 @@ export default function Game() {
                 <span className="flex items-center gap-2 font-semibold text-gold">
                   <span className="size-2 rounded-full bg-gold" aria-hidden /> {status}
                 </span>
-                <span className={`flex items-center gap-2 ${online ? 'text-lilac-muted' : 'text-rose-300'}`} role="status">
-                  {online ? <OnlineDot /> : null}
-                  {online ? 'Connexion stable' : 'Connexion perdue · reconnexion…'}
+                <span className={`flex items-center gap-2 ${connected ? 'text-lilac-muted' : 'text-rose-300'}`} role="status">
+                  {connected ? <OnlineDot /> : null}
+                  {connected ? 'Connexion stable' : link === 'connecting' ? 'Connexion…' : 'Connexion perdue · reconnexion…'}
                 </span>
               </div>
+              {drawOffer === 'in' && !end && (
+                <div className="flex gap-2">
+                  <button className={`${btn('primary')} flex-1`} onClick={() => sendWs({ t: 'draw' })}>
+                    Accepter la nulle
+                  </button>
+                  <button className={`${btn('secondary')} flex-1`} onClick={() => setDrawOffer(null)}>
+                    Continuer à jouer
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="grid min-w-0 grid-cols-1 content-start gap-6">
@@ -268,10 +373,10 @@ export default function Game() {
 
                 {!spectator && (
                   <div className="mt-5 grid grid-cols-2 gap-2">
-                    <button className={btn('outline')} disabled={!!end || mode === 'ia'} onClick={() => setDialog('nulle')}>
-                      ½ Nulle
+                    <button className={btn('outline')} disabled={!!end || !players || drawOffer === 'out'} onClick={() => setDialog('nulle')}>
+                      {drawOffer === 'out' ? 'Nulle proposée' : '½ Nulle'}
                     </button>
-                    <button className={btn('outline')} disabled={!!end} onClick={() => setDialog('abandon')}>
+                    <button className={btn('outline')} disabled={!!end || (online && !players)} onClick={() => setDialog('abandon')}>
                       ⚑ Abandonner
                     </button>
                   </div>
@@ -304,7 +409,14 @@ export default function Game() {
 
           <Dialog open={dialog === 'abandon'} onClose={() => setDialog(null)} title="Abandonner la partie ?">
             <p>Cette action met fin à la partie en cours et donne la victoire à votre adversaire.</p>
-            <button className={btn('primary', 'lg')} onClick={() => finish({ title: 'Partie terminée', text: 'Vous avez abandonné. Victoire de votre adversaire · 0–1' })}>
+            <button
+              className={btn('primary', 'lg')}
+              onClick={() => {
+                if (!online) return finish({ title: 'Partie terminée', text: 'Vous avez abandonné. Victoire de votre adversaire · 0–1' })
+                sendWs({ t: 'resign' })
+                setDialog(null)
+              }}
+            >
               Confirmer l’abandon
             </button>
             <button className={btn('secondary', 'lg')} onClick={() => setDialog(null)}>
@@ -314,8 +426,14 @@ export default function Game() {
 
           <Dialog open={dialog === 'nulle'} onClose={() => setDialog(null)} title="Proposer la nulle ?">
             <p>{opponent.name} recevra votre proposition et pourra l’accepter ou la refuser.</p>
-            {/* TODO: the stub opponent always accepts; the real answer comes over WebSocket. */}
-            <button className={btn('primary', 'lg')} onClick={() => finish({ title: 'Partie nulle', text: `${opponent.name} a accepté la nulle. ½–½` })}>
+            <button
+              className={btn('primary', 'lg')}
+              onClick={() => {
+                sendWs({ t: 'draw' })
+                setDrawOffer('out')
+                setDialog(null)
+              }}
+            >
               Envoyer la proposition
             </button>
             <button className={btn('secondary', 'lg')} onClick={() => setDialog(null)}>

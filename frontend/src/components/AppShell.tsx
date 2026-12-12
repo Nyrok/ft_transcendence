@@ -1,14 +1,20 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AppHeader, Avatar, Dialog, Footer, btn, type Panel } from './ui'
-import { useAuth } from '../lib/auth'
-import { friends, leaderboard, stats, tournament } from '../lib/data'
+import { api, useAuth } from '../lib/auth'
+import { friends, tournament } from '../lib/data'
 
 /** Logged-in layout. Tournois, Classement, Profil and Amis open as dialogs, as in the Figma. */
 export default function AppShell({ children }: { children: (open: (p: Panel) => void) => ReactNode }) {
   const [panel, setPanel] = useState<Panel | null>(null)
   const [registered, setRegistered] = useState(false)
+  const [leaderboard, setLeaderboard] = useState<{ pseudo: string; elo: number }[]>([])
   const { user } = useAuth()
   const close = () => setPanel(null)
+  const stats = user!.stats
+
+  useEffect(() => {
+    if (panel === 'classement') api<typeof leaderboard>('/api/leaderboard').then(setLeaderboard, () => {})
+  }, [panel])
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -45,12 +51,12 @@ export default function AppShell({ children }: { children: (open: (p: Panel) => 
         <ol className="grid gap-1">
           {leaderboard.map((p, i) => (
             <li
-              key={p.name}
-              className={`flex justify-between rounded-lg px-3 py-2 ${p.name === user?.pseudo ? 'bg-plum-raised text-lilac' : ''}`}
+              key={p.pseudo}
+              className={`flex justify-between rounded-lg px-3 py-2 ${p.pseudo === user?.pseudo ? 'bg-plum-raised text-lilac' : ''}`}
             >
               <span>
                 <span className="mr-3 tabular-nums text-gold">{i + 1}.</span>
-                {p.name}
+                {p.pseudo}
               </span>
               <span className="tabular-nums">{p.elo.toLocaleString('fr-FR')}</span>
             </li>
@@ -63,14 +69,12 @@ export default function AppShell({ children }: { children: (open: (p: Panel) => 
 
       <Dialog open={panel === 'profil'} onClose={close} title="Votre progression">
         <p>
-          {user?.pseudo} · ELO Blitz {user?.elo.toLocaleString('fr-FR')}
+          {user?.pseudo} · ELO {user?.elo.toLocaleString('fr-FR')}
         </p>
         <p>
           {stats.games} parties · {stats.wins} victoires · {stats.draws} nulles · {stats.losses} défaites
           <br />
-          {Math.round((stats.wins / stats.games) * 100)} % de victoires
-          <br />
-          +{stats.month} ELO ce mois-ci
+          {stats.games ? Math.round((stats.wins / stats.games) * 100) : 0} % de victoires
         </p>
         <p>Votre meilleur classement : {stats.best.toLocaleString('fr-FR')}</p>
         <button className={btn('primary', 'lg')} onClick={close}>

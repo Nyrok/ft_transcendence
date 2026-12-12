@@ -1,33 +1,60 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 
-export type User = { pseudo: string; email?: string; elo: number }
+export type GameRecord = {
+  id: number
+  opponent: string
+  cadence: string
+  reason: string
+  date: string
+  result: 'win' | 'loss' | 'draw'
+  delta: number
+}
+
+export type User = {
+  id: number
+  pseudo: string
+  email: string
+  elo: number
+  stats: { games: number; wins: number; draws: number; losses: number; best: number }
+  history: GameRecord[]
+}
 
 type Auth = {
-  user: User | null
-  login: (pseudo: string) => void
-  signup: (pseudo: string, email: string) => void
-  logout: () => void
+  user: User | null | undefined // undefined while the session is being checked
+  login: (pseudo: string, password: string) => Promise<void>
+  signup: (pseudo: string, email: string, password: string) => Promise<void>
+  logout: () => Promise<void>
+  refresh: () => Promise<void>
+}
+
+/** JSON call to the backend. Throws an Error carrying the server message. */
+export async function api<T>(path: string, body?: object): Promise<T> {
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body && JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(data?.error ?? 'Serveur injoignable, réessayez.')
+  return data
 }
 
 const AuthContext = createContext<Auth>(null!)
-const KEY = '64.user'
 
-// TODO: session mock in localStorage, replace with the backend session/JWT (P4) once the API exists.
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => JSON.parse(localStorage.getItem(KEY) ?? 'null'))
-  const save = (u: User | null) => {
-    if (u) localStorage.setItem(KEY, JSON.stringify(u))
-    else localStorage.removeItem(KEY)
-    setUser(u)
-  }
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const refresh = () => api<User | null>('/api/me').then(setUser, () => setUser(null))
+  useEffect(() => void refresh(), [])
+
   return (
     <AuthContext.Provider
       value={{
         user,
-        login: (pseudo) => save({ pseudo, elo: 1248 }),
-        signup: (pseudo, email) => save({ pseudo, email, elo: 1200 }),
-        logout: () => save(null),
+        refresh,
+        login: (pseudo, password) => api<User>('/api/login', { pseudo, password }).then(setUser),
+        signup: (pseudo, email, password) => api<User>('/api/signup', { pseudo, email, password }).then(setUser),
+        logout: () => api<void>('/api/logout', {}).finally(() => setUser(null)),
       }}
     >
       {children}
@@ -38,10 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export const useAuth = () => useContext(AuthContext)
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  return useAuth().user ? children : <Navigate to="/connexion" replace />
+  const { user } = useAuth()
+  if (user === undefined) return null
+  return user ? children : <Navigate to="/connexion" replace />
 }
 
-// Same rules must be enforced by the backend.
+// Same rules are enforced by the backend (backend/src/db.ts).
 export const rules = {
   pseudo: (v: string) => (/^[A-Za-z0-9_]{3,20}$/.test(v) ? '' : '3 à 20 caractères : lettres, chiffres ou _'),
   email: (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Adresse email invalide'),

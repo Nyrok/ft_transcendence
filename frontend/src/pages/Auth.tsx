@@ -9,6 +9,8 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
   const navigate = useNavigate()
   const [values, setValues] = useState({ pseudo: '', email: '', password: '' })
   const [touched, setTouched] = useState<Record<string, boolean>>({})
+  const [serverError, setServerError] = useState('')
+  const [pending, setPending] = useState(false)
 
   const errors = {
     pseudo: rules.pseudo(values.pseudo),
@@ -20,13 +22,20 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
 
   if (user) return <Navigate to="/lobby" replace />
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     setTouched({ pseudo: true, email: true, password: true })
     if (Object.values(errors).some(Boolean)) return
-    if (signup) register(values.pseudo, values.email)
-    else login(values.pseudo)
-    navigate('/lobby')
+    setPending(true)
+    setServerError('')
+    try {
+      if (signup) await register(values.pseudo, values.email, values.password)
+      else await login(values.pseudo, values.password)
+      navigate('/lobby')
+    } catch (err) {
+      setServerError((err as Error).message)
+      setPending(false)
+    }
   }
 
   const bind = (k: keyof typeof values) => ({
@@ -83,7 +92,12 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
             />
           </div>
 
-          <button type="submit" className={`${btn('primary', 'lg')} mt-4 w-full`}>
+          {serverError && (
+            <p role="alert" className="mt-4 rounded-xl bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
+              {serverError}
+            </p>
+          )}
+          <button type="submit" disabled={pending} className={`${btn('primary', 'lg')} mt-4 w-full`}>
             {signup ? 'Créer mon compte →' : 'Se connecter →'}
           </button>
           {/* TODO: OAuth is a substitute module; wire to /api/auth/github if it gets picked. */}
