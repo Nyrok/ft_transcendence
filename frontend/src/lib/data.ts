@@ -1,5 +1,5 @@
-// TODO: demo data until the API covers it (friends P4, tournaments P5, live games P2).
-// Accounts, ELO, stats, history and leaderboard come from the backend.
+// TODO: demo data until the API covers it (tournaments P5, live games P2).
+// Accounts, ELO, stats, history, leaderboard and friends come from the backend.
 export const ONLINE = 1284
 
 export const cadences = [
@@ -13,13 +13,6 @@ export const aiLevels = [
   { level: 1, name: 'Débutant', elo: 800 },
   { level: 2, name: 'Club', elo: 1000 },
   { level: 3, name: 'Confirmé', elo: 1200 },
-]
-
-export const friends = [
-  { name: 'Léa', elo: 1284, status: 'Disponible' },
-  { name: 'Hugo', elo: 1412, status: 'En partie' },
-  { name: 'Camille', elo: 1186, status: 'Disponible' },
-  { name: 'Nina', elo: 1395, status: 'Hors ligne' },
 ]
 
 export const resultLabel = { win: 'Victoire', loss: 'Défaite', draw: 'Nulle' } as const

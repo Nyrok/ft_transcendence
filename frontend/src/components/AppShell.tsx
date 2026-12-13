@@ -1,10 +1,23 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AppHeader, Avatar, Dialog, Footer, btn, type Panel } from './ui'
+import { AppHeader, Dialog, Footer, btn, type Panel } from './ui'
+import FriendsPanel from './FriendsPanel'
 import { api, useAuth } from '../lib/auth'
-import { friends, tournament } from '../lib/data'
+import { tournament } from '../lib/data'
+import { FriendsProvider } from '../services/friends'
+
+type Props = { children: (open: (p: Panel) => void) => ReactNode }
+
+/** Friends are loaded once for every logged-in page (header dialog and lobby). */
+export default function AppShell(props: Props) {
+  return (
+    <FriendsProvider>
+      <Shell {...props} />
+    </FriendsProvider>
+  )
+}
 
 /** Logged-in layout. Tournois, Classement, Profil and Amis open as dialogs, as in the Figma. */
-export default function AppShell({ children }: { children: (open: (p: Panel) => void) => ReactNode }) {
+function Shell({ children }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null)
   const [registered, setRegistered] = useState(false)
   const [leaderboard, setLeaderboard] = useState<{ pseudo: string; elo: number }[]>([])
@@ -83,22 +96,7 @@ export default function AppShell({ children }: { children: (open: (p: Panel) => 
       </Dialog>
 
       <Dialog open={panel === 'amis'} onClose={close} title="Vos amis, à un coup près.">
-        <ul className="grid gap-2">
-          {friends.map((f) => (
-            <li key={f.name} className="flex items-center gap-3 rounded-xl bg-plum-deep/60 p-3">
-              <Avatar name={f.name} size="sm" />
-              <span className="flex-1">
-                <span className="block font-semibold text-lilac">{f.name}</span>
-                <span className="text-xs">
-                  {f.elo.toLocaleString('fr-FR')} · {f.status}
-                </span>
-              </span>
-              <button className={btn('secondary')} disabled={f.status !== 'Disponible'} aria-label={`Inviter ${f.name} à jouer`}>
-                Inviter
-              </button>
-            </li>
-          ))}
-        </ul>
+        <FriendsPanel />
         <button className={btn('primary', 'lg')} onClick={close}>
           Retour au club
         </button>

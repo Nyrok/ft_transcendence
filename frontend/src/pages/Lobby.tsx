@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import { Avatar, OnlineDot, btn, card, eyebrow } from '../components/ui'
+import { StatusDot } from '../components/FriendsPanel'
 import { useAuth } from '../lib/auth'
-import { aiLevels, cadenceLabel, cadences, friends, liveGame, resultLabel, tournament } from '../lib/data'
+import { aiLevels, cadenceLabel, cadences, liveGame, resultLabel, tournament } from '../lib/data'
+import { statusLabel, useFriends } from '../services/friends'
 
 export default function Lobby() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [cadence, setCadence] = useState<string>('blitz')
   const [level, setLevel] = useState(2)
-  const online = friends.filter((f) => f.status !== 'Hors ligne')
   const { stats, history } = user!
 
   return (
@@ -122,33 +123,7 @@ export default function Lobby() {
             </div>
 
             <aside className="grid content-start gap-6">
-              <section className={`${card} p-6`}>
-                <h2 className="text-xl font-bold">Entre amis</h2>
-                <p className="mt-2 text-sm text-gold">{online.length} amis en ligne</p>
-                <ul className="mt-5 grid gap-4">
-                  {online.map((f) => (
-                    <li key={f.name} className="flex items-center gap-3">
-                      <Avatar name={f.name} />
-                      <span className="flex-1">
-                        <span className="block font-semibold">{f.name}</span>
-                        <span className="text-xs text-lilac-muted">
-                          {f.elo.toLocaleString('fr-FR')} · {f.status}
-                        </span>
-                      </span>
-                      <button
-                        className="grid size-10 place-items-center rounded-lg bg-plum-raised hover:bg-[#5e4b77]"
-                        aria-label={`Discuter avec ${f.name}`}
-                        onClick={() => open('amis')}
-                      >
-                        ↗
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <button className={`${btn('secondary')} mt-5 w-full`} onClick={() => open('amis')}>
-                  Ouvrir les discussions
-                </button>
-              </section>
+              <FriendsCard onOpen={() => open('amis')} />
 
               <section className={`${card} p-6`}>
                 <p className={eyebrow}>Le club en direct</p>
@@ -181,5 +156,44 @@ export default function Lobby() {
         </>
       )}
     </AppShell>
+  )
+}
+
+/** Online friends, read from the FriendsProvider that AppShell sets up around this content. */
+function FriendsCard({ onOpen }: { onOpen: () => void }) {
+  const { friends, incoming } = useFriends()
+  const online = friends.filter((f) => f.status !== 'offline')
+  return (
+    <section className={`${card} p-6`}>
+      <h2 className="text-xl font-bold">Entre amis</h2>
+      <p className="mt-2 text-sm text-gold">
+        {online.length} {online.length > 1 ? 'amis' : 'ami'} en ligne
+        {incoming.length > 0 && ` · ${incoming.length} ${incoming.length > 1 ? 'demandes' : 'demande'}`}
+      </p>
+      <ul className="mt-5 grid gap-4">
+        {online.map((f) => (
+          <li key={f.pseudo} className="flex items-center gap-3">
+            <Avatar name={f.pseudo} />
+            <span className="flex-1">
+              <span className="block font-semibold">{f.pseudo}</span>
+              <span className="flex items-center gap-1.5 text-xs text-lilac-muted">
+                <StatusDot status={f.status} />
+                {f.elo.toLocaleString('fr-FR')} · {statusLabel[f.status]}
+              </span>
+            </span>
+            <button
+              className="grid size-10 place-items-center rounded-lg bg-plum-raised hover:bg-[#5e4b77]"
+              aria-label={`Voir ${f.pseudo} dans vos amis`}
+              onClick={onOpen}
+            >
+              ↗
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button className={`${btn('secondary')} mt-5 w-full`} onClick={onOpen}>
+        Gérer mes amis
+      </button>
+    </section>
   )
 }
