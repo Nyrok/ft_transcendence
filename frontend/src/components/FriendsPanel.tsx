@@ -72,7 +72,7 @@ export default function FriendsPanel() {
           <ul className="grid gap-2">
             {incoming.map((r) => (
               <li key={r.pseudo} className={row}>
-                <Avatar name={r.pseudo} size="sm" />
+                <Avatar name={r.pseudo} src={r.avatar} size="sm" />
                 <span className="flex-1">
                   <span className="block font-semibold text-lilac">{r.pseudo}</span>
                   <span className="text-xs">{r.elo.toLocaleString('fr-FR')}</span>
@@ -101,7 +101,7 @@ export default function FriendsPanel() {
         <ul className="grid max-h-72 gap-2 overflow-y-auto">
           {friends.map((f) => (
             <li key={f.pseudo} className={row}>
-              <Avatar name={f.pseudo} size="sm" />
+              <Avatar name={f.pseudo} src={f.avatar} size="sm" />
               <span className="flex-1">
                 <span className="block font-semibold text-lilac">{f.pseudo}</span>
                 <span className="flex items-center gap-1.5 text-xs">
@@ -131,7 +131,7 @@ export default function FriendsPanel() {
           <ul className="grid gap-2">
             {outgoing.map((r) => (
               <li key={r.pseudo} className={row}>
-                <Avatar name={r.pseudo} size="sm" />
+                <Avatar name={r.pseudo} src={r.avatar} size="sm" />
                 <span className="flex-1 font-semibold text-lilac">{r.pseudo}</span>
                 <button
                   className={`${small} text-lilac-muted hover:bg-plum-raised hover:text-lilac`}

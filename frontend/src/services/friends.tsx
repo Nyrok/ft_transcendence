@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api } from '../lib/auth'
 
 export type FriendStatus = 'playing' | 'online' | 'offline'
-export type Friend = { pseudo: string; elo: number; status: FriendStatus }
-export type FriendRequest = { pseudo: string; elo: number }
+export type FriendRequest = { pseudo: string; elo: number; avatar: string | null }
+export type Friend = FriendRequest & { status: FriendStatus }
 export type FriendList = { friends: Friend[]; incoming: FriendRequest[]; outgoing: FriendRequest[] }
 
 export const statusLabel: Record<FriendStatus, string> = {

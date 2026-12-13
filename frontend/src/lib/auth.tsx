@@ -16,6 +16,7 @@ export type User = {
   pseudo: string
   email: string
   elo: number
+  avatar: string | null // null = default avatar (the initial)
   stats: { games: number; wins: number; draws: number; losses: number; best: number }
   history: GameRecord[]
 }
@@ -26,6 +27,7 @@ type Auth = {
   signup: (pseudo: string, email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
+  setUser: (user: User) => void
 }
 
 /** JSON call to the backend. Throws an Error carrying the server message. */
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         refresh,
+        setUser,
         login: (pseudo, password) => api<User>('/api/login', { pseudo, password }).then(setUser),
         signup: (pseudo, email, password) => api<User>('/api/signup', { pseudo, email, password }).then(setUser),
         logout: () => api<void>('/api/logout', {}).finally(() => setUser(null)),

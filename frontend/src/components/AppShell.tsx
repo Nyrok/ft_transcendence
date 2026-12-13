@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { AppHeader, Dialog, Footer, btn, type Panel } from './ui'
 import FriendsPanel from './FriendsPanel'
 import { api, useAuth } from '../lib/auth'
@@ -90,7 +91,10 @@ function Shell({ children }: Props) {
           {stats.games ? Math.round((stats.wins / stats.games) * 100) : 0} % de victoires
         </p>
         <p>Votre meilleur classement : {stats.best.toLocaleString('fr-FR')}</p>
-        <button className={btn('primary', 'lg')} onClick={close}>
+        <Link to="/profil" className={btn('primary', 'lg')} onClick={close}>
+          Modifier mon profil
+        </Link>
+        <button className={btn('secondary', 'lg')} onClick={close}>
           Retour au club
         </button>
       </Dialog>

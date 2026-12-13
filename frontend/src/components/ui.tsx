@@ -34,12 +34,13 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   )
 }
 
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
+const avatarSize = { sm: 'size-8 text-sm', md: 'size-10', lg: 'size-24 text-4xl' }
+
+/** Uploaded picture, or the first letter of the pseudo as the default avatar. */
+export function Avatar({ name, src, size = 'md' }: { name: string; src?: string | null; size?: keyof typeof avatarSize }) {
+  if (src) return <img src={src} alt="" aria-hidden className={`shrink-0 rounded-full object-cover ${avatarSize[size]}`} />
   return (
-    <span
-      aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full bg-lilac-dim font-bold text-plum ${size === 'sm' ? 'size-8 text-sm' : 'size-10'}`}
-    >
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-lilac-dim font-bold uppercase text-plum ${avatarSize[size]}`}>
       {name[0]}
     </span>
   )
@@ -105,6 +106,9 @@ export function AppHeader({ onOpen }: { onOpen: (p: Panel) => void }) {
           <span className="flex items-center gap-2 rounded-lg bg-plum-card px-3 py-1.5 text-xs font-semibold text-gold max-lg:hidden">
             <OnlineDot /> {ONLINE.toLocaleString('fr-FR')} en ligne
           </span>
+          <Link to="/profil" className="rounded-full focus-visible:outline-2 focus-visible:outline-gold" aria-label="Mon profil">
+            <Avatar name={user!.pseudo} src={user!.avatar} />
+          </Link>
           <button className={btn('secondary')} onClick={logout} title="Se déconnecter">
             {user?.pseudo} · Quitter
           </button>

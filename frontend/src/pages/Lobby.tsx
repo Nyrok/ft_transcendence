@@ -173,7 +173,7 @@ function FriendsCard({ onOpen }: { onOpen: () => void }) {
       <ul className="mt-5 grid gap-4">
         {online.map((f) => (
           <li key={f.pseudo} className="flex items-center gap-3">
-            <Avatar name={f.pseudo} />
+            <Avatar name={f.pseudo} src={f.avatar} />
             <span className="flex-1">
               <span className="block font-semibold">{f.pseudo}</span>
               <span className="flex items-center gap-1.5 text-xs text-lilac-muted">
