@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { db, lastSeen, rules, sessionUser, type Player } from './db.ts'
+import { avatarUrl, db, lastSeen, rules, sessionUser, type Player } from './db.ts'
 import { presence } from './games.ts'
 import { json, readBody, type Route } from './http.ts'
 
@@ -7,7 +7,7 @@ import { json, readBody, type Route } from './http.ts'
 const ONLINE_MS = 30_000
 const ORDER = { playing: 0, online: 1, offline: 2 }
 
-type Row = { id: number; pseudo: string; elo: number; status: 'pending' | 'accepted'; mine: number }
+type Row = { id: number; pseudo: string; elo: number; avatar: string | null; status: 'pending' | 'accepted'; mine: number }
 
 function status(id: number): keyof typeof ORDER {
   const live = presence(id)
@@ -19,13 +19,13 @@ function status(id: number): keyof typeof ORDER {
 export function friendList(me: number) {
   const rows = db
     .prepare(
-      `SELECT u.id, u.pseudo, u.elo, f.status, f.requester_id = $me AS mine
+      `SELECT u.id, u.pseudo, u.elo, u.avatar, f.status, f.requester_id = $me AS mine
        FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = $me THEN f.addressee_id ELSE f.requester_id END
        WHERE $me IN (f.requester_id, f.addressee_id)
        ORDER BY u.pseudo`,
     )
     .all({ $me: me }) as Row[]
-  const card = (r: Row) => ({ pseudo: r.pseudo, elo: r.elo })
+  const card = (r: Row) => ({ pseudo: r.pseudo, elo: r.elo, avatar: avatarUrl(r.avatar) })
   return {
     friends: rows
       .filter((r) => r.status === 'accepted')

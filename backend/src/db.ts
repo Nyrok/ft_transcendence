@@ -53,6 +53,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS friendships_addressee ON friendships(addressee_id);
 `)
 
+// Columns added after the first release: databases created before get them here.
+if (!db.prepare(`SELECT 1 FROM pragma_table_info('users') WHERE name = 'avatar'`).get())
+  db.exec('ALTER TABLE users ADD COLUMN avatar TEXT') // file name in the uploads folder, NULL = default avatar
+
 export type Player = { id: number; pseudo: string; elo: number }
 
 function scryptAsync(password: string, salt: Buffer) {
@@ -98,12 +102,15 @@ export function sessionUser(req: IncomingMessage) {
   return user
 }
 
+/** Public URL of an avatar file, or null for the default avatar (the initial). */
+export const avatarUrl = (file: string | null) => (file ? `/api/avatars/${file}` : null)
+
 export const getPlayer = (id: number) => db.prepare('SELECT id, pseudo, elo FROM users WHERE id = ?').get(id) as Player
 
 /** Profile, stats and last games of a user, as sent to the frontend. */
 export function profile(id: number) {
-  const user = db.prepare('SELECT id, pseudo, email, elo, best_elo AS best FROM users WHERE id = ?').get(id) as
-    | { id: number; pseudo: string; email: string; elo: number; best: number }
+  const user = db.prepare('SELECT id, pseudo, email, elo, best_elo AS best, avatar FROM users WHERE id = ?').get(id) as
+    | { id: number; pseudo: string; email: string; elo: number; best: number; avatar: string | null }
     | undefined
   if (!user) return null
   const s = db
@@ -124,6 +131,6 @@ export function profile(id: number) {
        WHERE $id IN (g.white_id, g.black_id) ORDER BY g.id DESC LIMIT 10`,
     )
     .all({ $id: id })
-  const { best, ...rest } = user
-  return { ...rest, stats: { ...s, losses: s.games - s.wins - s.draws, best }, history }
+  const { best, avatar, ...rest } = user
+  return { ...rest, avatar: avatarUrl(avatar), stats: { ...s, losses: s.games - s.wins - s.draws, best }, history }
 }

@@ -33,12 +33,12 @@ assert.equal((await api('/api/friends/request', { pseudo: 'alice' }, alice)).sta
 // alice -> bob, then bob accepts.
 const sent = await api('/api/friends/request', { pseudo: 'bob' }, alice)
 assert.equal(sent.status, 200)
-assert.deepEqual(sent.data, { friends: [], incoming: [], outgoing: [{ pseudo: 'bob', elo: 1200 }] })
+assert.deepEqual(sent.data, { friends: [], incoming: [], outgoing: [{ pseudo: 'bob', elo: 1200, avatar: null }] })
 assert.equal((await api('/api/friends/request', { pseudo: 'BOB' }, alice)).status, 409)
-assert.deepEqual((await api('/api/friends', undefined, bob)).data.incoming, [{ pseudo: 'alice', elo: 1200 }])
+assert.deepEqual((await api('/api/friends', undefined, bob)).data.incoming, [{ pseudo: 'alice', elo: 1200, avatar: null }])
 assert.equal((await api('/api/friends/accept', { pseudo: 'carol' }, bob)).status, 404)
 const accepted = await api('/api/friends/accept', { pseudo: 'alice' }, bob)
-assert.deepEqual(accepted.data, { friends: [{ pseudo: 'alice', elo: 1200, status: 'online' }], incoming: [], outgoing: [] })
+assert.deepEqual(accepted.data, { friends: [{ pseudo: 'alice', elo: 1200, avatar: null, status: 'online' }], incoming: [], outgoing: [] })
 assert.equal((await api('/api/friends/request', { pseudo: 'alice' }, bob)).status, 409)
 
 // Offline once the friend has made no request for a while.

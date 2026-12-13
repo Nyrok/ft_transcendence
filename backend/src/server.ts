@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { SESSION_MS, checkPassword, db, hashPassword, profile, rules, sessionToken, sessionUser } from './db.ts'
 import { attachGames } from './games.ts'
 import { friendRoutes } from './friends.ts'
+import { profileRoutes, serveAvatar } from './profile.ts'
 import { json, readBody, type Route } from './http.ts'
 
 // TODO: plain node:http while the team picks the backend framework (P1); routes stay the same.
@@ -58,12 +59,15 @@ const routes: Record<string, Route> = {
   },
 
   ...friendRoutes,
+  ...profileRoutes,
 }
 
 export const server = createServer(async (req, res) => {
-  const route = routes[`${req.method} ${new URL(req.url ?? '/', 'http://x').pathname}`]
+  const path = new URL(req.url ?? '/', 'http://x').pathname
+  const route = routes[`${req.method} ${path}`]
   try {
     if (route) await route(req, res)
+    else if (req.method === 'GET' && path.startsWith('/api/avatars/')) await serveAvatar(req, res, path.slice('/api/avatars/'.length))
     else json(res, 404, { error: 'Introuvable' })
   } catch (e) {
     console.error(e)
