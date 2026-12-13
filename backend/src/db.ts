@@ -40,6 +40,17 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS games_white ON games(white_id);
   CREATE INDEX IF NOT EXISTS games_black ON games(black_id);
+
+  -- One row per pair: the request, then the friendship once accepted.
+  CREATE TABLE IF NOT EXISTS friendships (
+    requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    addressee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status       TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted')),
+    created_at   TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (requester_id, addressee_id),
+    CHECK (requester_id <> addressee_id)
+  );
+  CREATE INDEX IF NOT EXISTS friendships_addressee ON friendships(addressee_id);
 `)
 
 export type Player = { id: number; pseudo: string; elo: number }
@@ -71,15 +82,20 @@ export function sessionToken(req: IncomingMessage) {
   return /(?:^|;\s*)sid=([a-f0-9]{64})/.exec(req.headers.cookie ?? '')?.[1]
 }
 
+/** User id -> time of their last authenticated request, for the online status of friends. */
+export const lastSeen = new Map<number, number>()
+
 export function sessionUser(req: IncomingMessage) {
   const token = sessionToken(req)
   if (!token) return undefined
-  return db
+  const user = db
     .prepare(
       `SELECT u.id, u.pseudo, u.elo FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token = ? AND s.expires_at > ?`,
     )
     .get(token, Date.now()) as Player | undefined
+  if (user) lastSeen.set(user.id, Date.now())
+  return user
 }
 
 export const getPlayer = (id: number) => db.prepare('SELECT id, pseudo, elo FROM users WHERE id = ?').get(id) as Player

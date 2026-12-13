@@ -1,27 +1,11 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer, type ServerResponse } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { SESSION_MS, checkPassword, db, hashPassword, profile, rules, sessionToken, sessionUser } from './db.ts'
 import { attachGames } from './games.ts'
+import { friendRoutes } from './friends.ts'
+import { json, readBody, type Route } from './http.ts'
 
 // TODO: plain node:http while the team picks the backend framework (P1); routes stay the same.
-
-function json(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers }).end(JSON.stringify(body))
-}
-
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown> | null> {
-  let raw = ''
-  for await (const chunk of req) {
-    raw += chunk
-    if (raw.length > 10_000) return null
-  }
-  try {
-    const body = JSON.parse(raw)
-    return body && typeof body === 'object' && !Array.isArray(body) ? body : null
-  } catch {
-    return null
-  }
-}
 
 // TODO: add `Secure` to the cookie once the HTTPS reverse proxy is in place (P1).
 function startSession(res: ServerResponse, userId: number) {
@@ -32,7 +16,7 @@ function startSession(res: ServerResponse, userId: number) {
   })
 }
 
-const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => unknown> = {
+const routes: Record<string, Route> = {
   async 'POST /api/signup'(req, res) {
     const b = await readBody(req)
     if (!b) return json(res, 400, { error: 'Requête invalide' })
@@ -72,6 +56,8 @@ const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => unkn
     if (!sessionUser(req)) return json(res, 401, { error: 'Connexion requise' })
     json(res, 200, db.prepare('SELECT pseudo, elo FROM users ORDER BY elo DESC, pseudo LIMIT 20').all())
   },
+
+  ...friendRoutes,
 }
 
 export const server = createServer(async (req, res) => {

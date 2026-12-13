@@ -24,6 +24,12 @@ const sockets = new Map<number, WebSocket>() // user id -> latest socket
 const queue = new Map<CadenceId, Player>() // TODO: one waiting player per cadence, no rating range
 const active = new Map<number, Game>() // user id -> game in progress
 
+/** Live status of a user as seen by the game server. */
+export function presence(id: number): 'playing' | 'online' | 'offline' {
+  if (active.has(id)) return 'playing'
+  return sockets.has(id) ? 'online' : 'offline'
+}
+
 const other = (s: Side): Side => (s === 'w' ? 'b' : 'w')
 const sideOf = (g: Game, id: number): Side => (g.players.w.id === id ? 'w' : 'b')
 

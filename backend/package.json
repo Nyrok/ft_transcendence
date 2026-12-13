@@ -7,7 +7,7 @@
     "dev": "node src/seed.ts && node --watch src/server.ts",
     "start": "node src/server.ts",
     "seed": "node src/seed.ts",
-    "test": "node src/games.test.ts",
+    "test": "node src/games.test.ts && node src/friends.test.ts",
     "typecheck": "tsc"
   },
   "engines": {
