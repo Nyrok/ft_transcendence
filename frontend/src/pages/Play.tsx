@@ -54,7 +54,7 @@ export default function Play() {
               </div>
             )}
             <div className="grid gap-3 p-4">
-              <Segmented label="Cadence" value={cadenceId} onChange={setCadence} options={cadences.map((c) => ({ id: c.id, label: c.time.replace('+', ' | '), sub: c.name, icon: CADENCE_ICON[c.id] }))} />
+              <Segmented label="Cadence" value={cadenceId} onChange={setCadence} options={cadences.map((c) => ({ id: c.id, label: `${c.minutes} min${c.inc ? ` + ${c.inc} s` : ''}`, sub: c.name, icon: CADENCE_ICON[c.id] }))} />
               {mode === 'online' && !user ? (
                 <>
                   <p className="text-mute">Les parties en ligne sont classées, il faut un compte pour en jouer une.</p>

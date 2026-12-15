@@ -99,7 +99,7 @@ export function Tournaments() {
           Créer un tournoi
         </h2>
         <Field label="Nom" name="tournament-name" maxLength={40} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
-        <Segmented label="Cadence" value={cadence} onChange={setCadence} options={cadences.map((c) => ({ id: c.id, label: c.time.replace('+', ' | '), sub: c.name, icon: CADENCE_ICON[c.id] }))} />
+        <Segmented label="Cadence" value={cadence} onChange={setCadence} options={cadences.map((c) => ({ id: c.id, label: `${c.minutes} min${c.inc ? ` + ${c.inc} s` : ''}`, sub: c.name, icon: CADENCE_ICON[c.id] }))} />
         <Segmented
           label="Nombre de joueurs"
           value={size}
