@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { ChevronRight, Globe, Medal, Trophy, Users } from 'lucide-react'
 import Board from '../components/Board'
-import { MoveBadge, PublicHeader, btn } from '../components/ui'
+import { LegalLinks, MoveBadge, PublicHeader, btn } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { coach, liveGame } from '../lib/data'
 import { RATINGS, ratingLabel } from '../lib/review'
@@ -113,6 +113,9 @@ export default function Home() {
           </Link>
         </section>
       </main>
+      <footer className="border-t border-line">
+        <LegalLinks className="mx-auto max-w-6xl px-5 py-4" />
+      </footer>
     </div>
   )
 }

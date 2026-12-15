@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { LogIn, LogOut, Medal, Swords, Trophy, User, UserPlus, Users } from 'lucide-react'
-import { Avatar, Elo, Logo, btn } from './ui'
+import { Avatar, Elo, LegalLinks, Logo, btn } from './ui'
 import { useAuth } from '../lib/auth'
 import { FriendsProvider, useFriends } from '../services/friends'
 
@@ -19,7 +19,11 @@ export default function AppShell({ children, wide = false }: { children: ReactNo
     <FriendsProvider>
       <div className="min-h-dvh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
         <Sidebar />
-        <main className={wide ? 'min-w-0 max-md:pb-20' : 'mx-auto w-full max-w-3xl px-5 py-8 max-md:pb-24'}>{children}</main>
+        <main className={wide ? 'min-w-0 max-md:pb-20' : 'mx-auto w-full max-w-3xl px-5 py-8 max-md:pb-24'}>
+          {children}
+          {/* Phones have no rail: the links close every page instead. */}
+          <LegalLinks className={`md:hidden ${wide ? 'px-3 py-4' : 'mt-8'}`} />
+        </main>
       </div>
     </FriendsProvider>
   )
@@ -101,6 +105,7 @@ function Sidebar() {
             </Link>
           </div>
         )}
+        <LegalLinks className="mt-4" />
       </div>
     </nav>
   )
