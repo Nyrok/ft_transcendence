@@ -9,9 +9,9 @@ import { coach, liveGame } from '../lib/data'
 import { RATINGS, ratingLabel } from '../lib/review'
 
 const more = [
-  { icon: Trophy, title: 'Un classement ELO', text: 'Chaque partie en ligne fait monter ou descendre votre ELO, et les vingt meilleurs joueurs sont affichés.' },
-  { icon: Medal, title: 'Des tournois', text: 'Créez un tournoi à élimination directe pour 4 ou 8 joueurs. Il démarre quand il est complet et le tableau se remplit au fil des matchs.' },
-  { icon: Users, title: 'Vos amis', text: 'Ajoutez des joueurs en amis pour voir qui est en ligne et qui est en pleine partie.' },
+  { icon: Trophy, title: 'Un classement ELO', text: 'Chaque partie en ligne fait monter ou descendre votre ELO.' },
+  { icon: Medal, title: 'Des tournois', text: 'Créez un tournoi à élimination directe pour 4 ou 8 joueurs.' },
+  { icon: Users, title: 'Vos amis', text: 'Ajoutez des joueurs en amis pour voir qui est en ligne.' },
 ]
 
 /** Public landing: play right away, then what the site gives a player. */
@@ -36,14 +36,14 @@ export default function Home() {
             <Board game={game} lastMove={last} mark="book" />
           </div>
           <div>
-            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Jouez aux échecs et voyez ce que valait chaque coup.</h1>
-            <p className="mt-4 text-base text-mute">Une partie se lance en un clic, sans compte, contre {coach.name}. Avec un compte, vous jouez contre d’autres joueurs.</p>
+            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Jouez aux échecs en ligne.</h1>
+            <p className="mt-4 text-base text-mute">Jouez tout de suite contre {coach.name}, ou créez un compte pour affronter d’autres joueurs.</p>
             <div className="mt-7 grid gap-3">
               <Link to="/partie?mode=ia&cadence=rapide" className={`${choice} bg-accent text-ink hover:brightness-110`}>
                 <img src={coach.avatar} alt="" className="size-12 shrink-0 rounded-full object-cover" />
                 <span className="flex-1">
                   <span className="block text-lg font-extrabold leading-tight">Jouer contre {coach.name}</span>
-                  <span className="text-sm font-medium opacity-80">Sans compte, il commente vos coups</span>
+                  <span className="text-sm font-medium opacity-80">Sans compte</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0" />
               </Link>
@@ -53,7 +53,7 @@ export default function Home() {
                 </span>
                 <span className="flex-1">
                   <span className="block text-lg font-extrabold leading-tight">Jouer en ligne</span>
-                  <span className="text-sm text-mute">Parties classées, tournois et amis, avec un compte gratuit</span>
+                  <span className="text-sm text-mute">Parties classées, tournois et amis</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-mute" />
               </Link>
@@ -65,8 +65,8 @@ export default function Home() {
           <div>
             <h2 className="text-3xl font-extrabold leading-tight tracking-tight">Chaque coup reçoit une note</h2>
             <p className="mt-3 text-base text-mute">
-              Vous voyez tout de suite quels coups étaient bons et lesquels vous ont coûté une pièce. Contre {coach.name} la note arrive pendant la partie ; en ligne, elle
-              arrive à la fin pour que personne ne soit aidé.
+              Vous voyez quels coups étaient bons et lesquels vous ont coûté une pièce. Contre {coach.name} les notes s’affichent pendant la partie, en ligne elles
+              s’affichent à la fin.
             </p>
           </div>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
@@ -88,9 +88,9 @@ export default function Home() {
             </div>
           </div>
           <div>
-            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">Un adversaire qui vous dit ce qu’il pense</h2>
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">{coach.name} commente vos coups</h2>
             <p className="mt-3 text-base text-mute">
-              {coach.name} joue contre vous et réagit à vos coups, les bons comme les mauvais. En revenant sur un coup de la partie, vous retrouvez ce qu’il en avait dit.
+              Il joue contre vous et réagit à chaque coup. Revenez sur un coup de la partie pour relire ce qu’il en disait.
             </p>
           </div>
         </section>
@@ -106,7 +106,7 @@ export default function Home() {
         </section>
 
         <section className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-10">
-          <p className="text-xl font-extrabold tracking-tight">Le compte est gratuit et il n’y a pas de publicité.</p>
+          <p className="text-xl font-extrabold tracking-tight">Créez votre compte, c’est gratuit.</p>
           <Link to="/inscription" className={btn('primary', 'lg')}>
             Créer un compte
             <ChevronRight />
