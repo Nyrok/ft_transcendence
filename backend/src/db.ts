@@ -51,6 +51,38 @@ db.exec(`
     CHECK (requester_id <> addressee_id)
   );
   CREATE INDEX IF NOT EXISTS friendships_addressee ON friendships(addressee_id);
+
+  -- Single-elimination tournaments. It starts by itself when the last seat is taken.
+  CREATE TABLE IF NOT EXISTS tournaments (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT    NOT NULL,
+    cadence    TEXT    NOT NULL,
+    size       INTEGER NOT NULL CHECK (size IN (4, 8)),
+    status     TEXT    NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'running', 'done')),
+    creator_id INTEGER NOT NULL REFERENCES users(id),
+    winner_id  INTEGER REFERENCES users(id),
+    created_at TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS tournament_players (
+    tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (tournament_id, user_id)
+  );
+
+  -- Every match of the bracket exists from the start. Round 1 has its players,
+  -- later rounds get them as winners come through: slot n feeds slot n/2 of the next round.
+  CREATE TABLE IF NOT EXISTS tournament_matches (
+    id            INTEGER PRIMARY KEY,
+    tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+    round         INTEGER NOT NULL,
+    slot          INTEGER NOT NULL,
+    a_id          INTEGER REFERENCES users(id),
+    b_id          INTEGER REFERENCES users(id),
+    winner_id     INTEGER REFERENCES users(id),
+    game_id       INTEGER REFERENCES games(id),
+    UNIQUE (tournament_id, round, slot)
+  );
 `)
 
 // Columns added after the first release: databases created before get them here.

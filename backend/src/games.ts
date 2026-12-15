@@ -18,11 +18,23 @@ type Game = {
   timer?: NodeJS.Timeout
   drawOffer?: Side
   chat: { from: string; text: string; time: string }[]
+  /** Tournament match this game decides, if any. */
+  match?: number
 }
 
 const sockets = new Map<number, WebSocket>() // user id -> latest socket
 const queue = new Map<CadenceId, Player>() // TODO: one waiting player per cadence, no rating range
 const active = new Map<number, Game>() // user id -> game in progress
+const ready = new Map<number, number>() // tournament match id -> player waiting for the other one
+
+/**
+ * Tournament hooks, set by tournaments.ts (which imports this file, not the other way round).
+ * `info` says who plays a match and how; `ended` reports a decisive game.
+ */
+export const matches: {
+  info?: (match: number) => { players: [number, number]; cadence: string } | undefined
+  ended?: (match: number, winner: number, game: number) => void
+} = {}
 
 /** Live status of a user as seen by the game server. */
 export function presence(id: number): 'playing' | 'online' | 'offline' {
@@ -86,8 +98,11 @@ function finish(g: Game, result: Result, reason: string) {
       `INSERT INTO games (white_id, black_id, cadence, result, reason, moves, white_delta, black_delta)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(w.id, b.id, g.cadence, result, reason, g.chess.history().join(' '), deltas.w, deltas.b)
+    const gameId = Number((db.prepare('SELECT last_insert_rowid() AS id').get() as { id: number }).id)
     bump.run(deltas.w, deltas.w, w.id)
     bump.run(deltas.b, deltas.b, b.id)
+    // A drawn tournament game decides nothing: the match stays open and is played again.
+    if (g.match !== undefined && result !== 'd') matches.ended?.(g.match, g.players[result].id, gameId)
     db.exec('COMMIT')
   } catch (e) {
     db.exec('ROLLBACK')
@@ -114,25 +129,47 @@ function armFlag(g: Game) {
   g.timer = setTimeout(() => finish(g, other(side), 'time'), g.clock[side])
 }
 
-function seek(id: number, cadence: unknown) {
-  const current = active.get(id)
-  if (current) return send(id, state(current, id))
-  if (typeof cadence !== 'string' || !(cadence in CADENCES)) return
+/** Stops waiting, for a random opponent or for a tournament match. */
+function unqueue(id: number) {
   for (const [c, p] of queue) if (p.id === id) queue.delete(c)
+  for (const [m, p] of ready) if (p === id) ready.delete(m)
+}
 
-  const me = getPlayer(id)
-  const waiting = queue.get(cadence as CadenceId)
-  if (!waiting) {
-    queue.set(cadence as CadenceId, me)
-    return send(id, { t: 'waiting' })
-  }
-  queue.delete(cadence as CadenceId)
-  const [w, b] = Math.random() < 0.5 ? [waiting, me] : [me, waiting]
-  const ms = CADENCES[cadence as CadenceId][0] * 1000
-  const g: Game = { cadence: cadence as CadenceId, chess: new Chess(), players: { w, b }, clock: { w: ms, b: ms }, since: Date.now(), chat: [] }
+function start(one: Player, two: Player, cadence: CadenceId, match?: number) {
+  const [w, b] = Math.random() < 0.5 ? [one, two] : [two, one]
+  const ms = CADENCES[cadence][0] * 1000
+  const g: Game = { cadence, chess: new Chess(), players: { w, b }, clock: { w: ms, b: ms }, since: Date.now(), chat: [], match }
   active.set(w.id, g)
   active.set(b.id, g)
   broadcastState(g)
+}
+
+function seek(id: number, cadence: unknown, match: unknown) {
+  const current = active.get(id)
+  if (current) return send(id, state(current, id))
+  unqueue(id)
+
+  // Tournament match: the game starts when both of its players have asked for it.
+  if (match !== undefined) {
+    const info = typeof match === 'number' ? matches.info?.(match) : undefined
+    if (!info || !info.players.includes(id) || !(info.cadence in CADENCES)) return send(id, { t: 'error', message: 'Match indisponible' })
+    const waiting = ready.get(match as number)
+    if (waiting === undefined || !sockets.has(waiting) || active.has(waiting)) {
+      ready.set(match as number, id)
+      return send(id, { t: 'waiting' })
+    }
+    ready.delete(match as number)
+    return start(getPlayer(waiting), getPlayer(id), info.cadence as CadenceId, match as number)
+  }
+
+  if (typeof cadence !== 'string' || !(cadence in CADENCES)) return
+  const waiting = queue.get(cadence as CadenceId)
+  if (!waiting) {
+    queue.set(cadence as CadenceId, getPlayer(id))
+    return send(id, { t: 'waiting' })
+  }
+  queue.delete(cadence as CadenceId)
+  start(waiting, getPlayer(id), cadence as CadenceId)
 }
 
 const broadcastState = (g: Game) => [g.players.w.id, g.players.b.id].forEach((id) => send(id, state(g, id)))
@@ -162,11 +199,8 @@ function move(g: Game, side: Side, m: { from?: unknown; to?: unknown; promotion?
 }
 
 function handle(id: number, m: Record<string, unknown>) {
-  if (m.t === 'seek') return seek(id, m.cadence)
-  if (m.t === 'cancel') {
-    for (const [c, p] of queue) if (p.id === id) queue.delete(c)
-    return
-  }
+  if (m.t === 'seek') return seek(id, m.cadence, m.match)
+  if (m.t === 'cancel') return unqueue(id)
   const g = active.get(id)
   if (!g) return
   const side = sideOf(g, id)
@@ -213,7 +247,7 @@ function connect(ws: WebSocket, user: Player) {
   ws.on('close', () => {
     if (sockets.get(user.id) !== ws) return
     sockets.delete(user.id)
-    for (const [c, p] of queue) if (p.id === user.id) queue.delete(c)
+    unqueue(user.id)
     const g = active.get(user.id)
     if (g) send(g.players[other(sideOf(g, user.id))].id, { t: 'presence', online: false })
   })

@@ -1,19 +1,22 @@
 import { createServer, type ServerResponse } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { SESSION_MS, checkPassword, db, hashPassword, profile, rules, sessionToken, sessionUser } from './db.ts'
+import { SESSION_MS, avatarUrl, checkPassword, db, hashPassword, profile, rules, sessionToken, sessionUser } from './db.ts'
 import { attachGames } from './games.ts'
 import { friendRoutes } from './friends.ts'
 import { profileRoutes, serveAvatar } from './profile.ts'
+import { tournamentRoutes } from './tournaments.ts'
 import { json, readBody, type Route } from './http.ts'
 
 // TODO: plain node:http while the team picks the backend framework (P1); routes stay the same.
 
-// TODO: add `Secure` to the cookie once the HTTPS reverse proxy is in place (P1).
+// Set by docker-compose, where the reverse proxy serves HTTPS. Plain HTTP in local dev.
+const SECURE = process.env.COOKIE_SECURE ? ' Secure;' : ''
+
 function startSession(res: ServerResponse, userId: number) {
   const token = randomBytes(32).toString('hex')
   db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(token, userId, Date.now() + SESSION_MS)
   json(res, 200, profile(userId), {
-    'Set-Cookie': `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MS / 1000}`,
+    'Set-Cookie': `sid=${token}; HttpOnly;${SECURE} SameSite=Lax; Path=/; Max-Age=${SESSION_MS / 1000}`,
   })
 }
 
@@ -37,14 +40,15 @@ const routes: Record<string, Route> = {
   async 'POST /api/login'(req, res) {
     const b = await readBody(req)
     if (!b || typeof b.pseudo !== 'string' || typeof b.password !== 'string') return json(res, 400, { error: 'Requête invalide' })
-    const user = db.prepare('SELECT id, password FROM users WHERE pseudo = ?').get(b.pseudo) as { id: number; password: string } | undefined
-    if (!user || !(await checkPassword(b.password, user.password))) return json(res, 401, { error: 'Pseudo ou mot de passe incorrect' })
+    // `pseudo` carries what the user typed in the login field: a pseudo or an email.
+    const user = db.prepare('SELECT id, password FROM users WHERE pseudo = ? OR email = ?').get(b.pseudo, b.pseudo) as { id: number; password: string } | undefined
+    if (!user || !(await checkPassword(b.password, user.password))) return json(res, 401, { error: 'Identifiant ou mot de passe incorrect' })
     startSession(res, user.id)
   },
 
   'POST /api/logout'(req, res) {
     db.prepare('DELETE FROM sessions WHERE token = ?').run(sessionToken(req) ?? '')
-    json(res, 200, {}, { 'Set-Cookie': 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' })
+    json(res, 200, {}, { 'Set-Cookie': `sid=; HttpOnly;${SECURE} SameSite=Lax; Path=/; Max-Age=0` })
   },
 
   // 200 with null when logged out, so the browser console stays clean on every page load.
@@ -55,11 +59,13 @@ const routes: Record<string, Route> = {
 
   'GET /api/leaderboard'(req, res) {
     if (!sessionUser(req)) return json(res, 401, { error: 'Connexion requise' })
-    json(res, 200, db.prepare('SELECT pseudo, elo FROM users ORDER BY elo DESC, pseudo LIMIT 20').all())
+    const rows = db.prepare('SELECT pseudo, elo, avatar FROM users ORDER BY elo DESC, pseudo LIMIT 20').all() as { pseudo: string; elo: number; avatar: string | null }[]
+    json(res, 200, rows.map((r) => ({ ...r, avatar: avatarUrl(r.avatar) })))
   },
 
   ...friendRoutes,
   ...profileRoutes,
+  ...tournamentRoutes,
 }
 
 export const server = createServer(async (req, res) => {
