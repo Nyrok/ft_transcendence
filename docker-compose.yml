@@ -1,0 +1,23 @@
+# One command: `docker compose up --build`, then https://localhost:8443
+services:
+  backend:
+    build: backend
+    environment:
+      COOKIE_SECURE: "1"
+    volumes:
+      - data:/data # SQLite database and uploaded avatars
+    restart: unless-stopped
+
+  web:
+    build: frontend
+    depends_on:
+      - backend
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy:/data # local CA and certificates, kept across restarts
+    restart: unless-stopped
+
+volumes:
+  data:
+  caddy:
