@@ -5,16 +5,15 @@ import type { AddressInfo } from 'node:net'
 import WebSocket from 'ws'
 
 process.env.DB_PATH = ':memory:'
-const { server } = await import('./server.ts')
-const { eloDelta } = await import('./games.ts')
+const { app } = await import('../src/app.ts')
+const { eloDelta } = await import('../src/games/elo.ts')
 
 assert.equal(eloDelta(1200, 1200, 'w'), 16)
 assert.equal(eloDelta(1200, 1200, 'd'), 0)
 assert.equal(eloDelta(1600, 1200, 'w'), 3)
 
-server.listen(0)
-await once(server, 'listening')
-const base = `localhost:${(server.address() as AddressInfo).port}`
+await app.listen({ port: 0 })
+const base = `localhost:${(app.server.address() as AddressInfo).port}`
 
 async function api(path: string, body?: object, cookie = '') {
   const res = await fetch(`http://${base}${path}`, {
@@ -86,5 +85,5 @@ assert.equal((await api('/api/leaderboard', undefined, a.cookie)).data[0].elo, 1
 
 ca.ws.close()
 cb.ws.close()
-server.close()
+await app.close()
 console.log('ok')

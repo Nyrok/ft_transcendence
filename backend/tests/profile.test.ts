@@ -1,6 +1,5 @@
 // Profile edit, password change and avatar upload. Run with `npm test`.
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,11 +7,10 @@ import type { AddressInfo } from 'node:net'
 
 process.env.DB_PATH = ':memory:'
 process.env.UPLOADS_DIR = mkdtempSync(join(tmpdir(), 'avatars-'))
-const { server } = await import('./server.ts')
+const { app } = await import('../src/app.ts')
 
-server.listen(0)
-await once(server, 'listening')
-const base = `http://localhost:${(server.address() as AddressInfo).port}`
+await app.listen({ port: 0 })
+const base = `http://localhost:${(app.server.address() as AddressInfo).port}`
 
 async function api(path: string, body?: object, cookie = '') {
   const res = await fetch(base + path, {
@@ -72,6 +70,6 @@ assert.equal((await fetch(`${base}/api/avatars/..%2Fdata.db`, { headers: { cooki
 assert.equal((await api('/api/avatar/remove', {}, alice)).data.avatar, null)
 assert.deepEqual(readdirSync(process.env.UPLOADS_DIR), [])
 
-server.close()
+await app.close()
 rmSync(process.env.UPLOADS_DIR, { recursive: true })
 console.log('ok')

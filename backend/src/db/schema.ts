@@ -1,9 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { bigint, check, index, integer, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core'
 
-// Database schema. Migrations in ../drizzle are generated from this file with `npm run db:generate`.
-
-/** UTC time as "YYYY-MM-DD HH:MM:SS…", the format the frontend reads. */
 const utcNow = (name: string) => timestamp(name, { mode: 'string' }).notNull().default(sql`(now() at time zone 'utc')`)
 
 export const users = pgTable(
@@ -12,13 +9,12 @@ export const users = pgTable(
     id: serial('id').primaryKey(),
     pseudo: text('pseudo').notNull(),
     email: text('email').notNull(),
-    password: text('password').notNull(), // scrypt hash, "salt:key"
+    password: text('password').notNull(),
     elo: integer('elo').notNull().default(1200),
     bestElo: integer('best_elo').notNull().default(1200),
-    avatar: text('avatar'), // file name in the uploads folder, null = default avatar
+    avatar: text('avatar'),
     createdAt: utcNow('created_at'),
   },
-  // Pseudo and email are unique whatever the case.
   (t) => [uniqueIndex('users_pseudo').on(sql`lower(${t.pseudo})`), uniqueIndex('users_email').on(sql`lower(${t.email})`)],
 )
 
@@ -27,7 +23,7 @@ export const sessions = pgTable('sessions', {
   userId: integer('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(), // ms since epoch
+  expiresAt: bigint('expires_at', { mode: 'number' }).notNull(),
 })
 
 export const games = pgTable(
@@ -43,7 +39,7 @@ export const games = pgTable(
     cadence: text('cadence').notNull(),
     result: text('result', { enum: ['w', 'b', 'd'] }).notNull(),
     reason: text('reason').notNull(),
-    moves: text('moves').notNull(), // SAN moves separated by spaces
+    moves: text('moves').notNull(),
     whiteDelta: integer('white_delta').notNull(),
     blackDelta: integer('black_delta').notNull(),
     endedAt: utcNow('ended_at'),
@@ -51,7 +47,6 @@ export const games = pgTable(
   (t) => [index('games_white').on(t.whiteId), index('games_black').on(t.blackId), check('games_result', sql`${t.result} in ('w', 'b', 'd')`)],
 )
 
-/** One row per pair: the request, then the friendship once accepted. */
 export const friendships = pgTable(
   'friendships',
   {
@@ -74,7 +69,6 @@ export const friendships = pgTable(
   ],
 )
 
-/** Single-elimination tournaments. One starts by itself when its last seat is taken. */
 export const tournaments = pgTable(
   'tournaments',
   {
@@ -107,10 +101,7 @@ export const tournamentPlayers = pgTable(
   (t) => [primaryKey({ columns: [t.tournamentId, t.userId] })],
 )
 
-/**
- * Every match of the bracket exists from the start. Round 1 has its players, later
- * rounds get them as winners come through: slot n feeds slot n/2 of the next round.
- */
+// Slot n of a round feeds slot n/2 of the next one.
 export const tournamentMatches = pgTable(
   'tournament_matches',
   {

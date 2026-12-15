@@ -1,15 +1,13 @@
 // Friends: request, accept, decline, remove and online status. Run with `npm test`.
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 
 process.env.DB_PATH = ':memory:'
-const { server } = await import('./server.ts')
-const { lastSeen } = await import('./db.ts')
+const { app } = await import('../src/app.ts')
+const { lastSeen } = await import('../src/auth/sessions.ts')
 
-server.listen(0)
-await once(server, 'listening')
-const base = `http://localhost:${(server.address() as AddressInfo).port}`
+await app.listen({ port: 0 })
+const base = `http://localhost:${(app.server.address() as AddressInfo).port}`
 
 async function api(path: string, body?: object, cookie = '') {
   const res = await fetch(base + path, {
@@ -57,5 +55,5 @@ await api('/api/friends/request', { pseudo: 'carol' }, bob)
 assert.deepEqual((await api('/api/friends/remove', { pseudo: 'bob' }, carol)).data.incoming, [])
 assert.deepEqual((await api('/api/friends', undefined, bob)).data.outgoing, [])
 
-server.close()
+await app.close()
 console.log('ok')

@@ -5,11 +5,10 @@ import type { AddressInfo } from 'node:net'
 import WebSocket from 'ws'
 
 process.env.DB_PATH = ':memory:'
-const { server } = await import('./server.ts')
+const { app } = await import('../src/app.ts')
 
-server.listen(0)
-await once(server, 'listening')
-const base = `localhost:${(server.address() as AddressInfo).port}`
+await app.listen({ port: 0 })
+const base = `localhost:${(app.server.address() as AddressInfo).port}`
 
 async function api(path: string, body?: object, cookie = '') {
   const res = await fetch(`http://${base}${path}`, {
@@ -130,5 +129,5 @@ assert.equal((await api('/api/tournaments/leave', { id: solo.id }, cookies.erin)
 assert.equal((await api(`/api/tournaments/detail?id=${solo.id}`, undefined, cookies.erin)).status, 404)
 
 for (const n of names) clients[n].ws.close()
-server.close()
+await app.close()
 console.log('ok')
