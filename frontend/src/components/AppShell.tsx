@@ -17,7 +17,7 @@ const items = [
 export default function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <FriendsProvider>
-      <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div className="min-h-dvh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
         <Sidebar />
         <main className={wide ? 'min-w-0 max-md:pb-16' : 'mx-auto w-full max-w-3xl px-5 py-8 max-md:pb-24'}>{children}</main>
       </div>
@@ -91,12 +91,11 @@ function Sidebar() {
           </div>
         ) : (
           <div className="grid gap-2">
-            <p className="text-xs text-mute">Un compte donne accès aux parties classées, aux tournois et aux amis.</p>
-            <Link to="/inscription" className={btn('primary')}>
+            <Link to="/inscription" className={`${btn('primary')} whitespace-nowrap`}>
               <UserPlus />
               Créer un compte
             </Link>
-            <Link to="/connexion" className={btn('secondary')}>
+            <Link to="/connexion" className={`${btn('secondary')} whitespace-nowrap`}>
               <LogIn />
               Se connecter
             </Link>
