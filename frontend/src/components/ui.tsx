@@ -47,7 +47,7 @@ export function Avatar({ name, src, size = 'md' }: { name: string; src?: string 
 /** Gold gradient on text, kept for ratings. */
 export const gold = 'bg-gradient-to-b from-[#f9e29a] via-accent to-[#b8801c] bg-clip-text text-transparent'
 
-/** A rating, always shown the same way: number in gold and the word ELO. The crown is for the leaderboard. Sized by the parent's font size. */
+/** A rating, always shown the same way: number in gold and the word ELO. The crown marks the higher-rated player of an online game. Sized by the parent's font size. */
 export function Elo({ value, crown = false, className = '' }: { value: number; crown?: boolean; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-[0.25em] whitespace-nowrap font-bold ${className}`} title="Classement ELO">

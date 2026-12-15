@@ -46,7 +46,7 @@ export default function Leaderboard() {
               <Rank n={i + 1} large={i === 0} />
               <Avatar name={p.pseudo} src={p.avatar} size={i === 0 ? 'lg' : 'xl'} />
               <p className="max-w-full truncate font-semibold">{p.pseudo}</p>
-              <Elo crown value={p.elo} className={`!font-extrabold leading-none tracking-tight ${i === 0 ? 'text-3xl' : 'text-2xl'}`} />
+              <Elo value={p.elo} className={`!font-extrabold leading-none tracking-tight ${i === 0 ? 'text-3xl' : 'text-2xl'}`} />
             </li>
           )
         })}
@@ -58,7 +58,7 @@ export default function Leaderboard() {
             <Rank n={i + 4} />
             <Avatar name={p.pseudo} src={p.avatar} />
             <span className="min-w-0 flex-1 truncate font-semibold">{p.pseudo}</span>
-            <Elo crown value={p.elo} className="text-xl !font-extrabold tracking-tight" />
+            <Elo value={p.elo} className="text-xl !font-extrabold tracking-tight" />
           </li>
         ))}
       </ol>
