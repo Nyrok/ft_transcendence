@@ -24,9 +24,10 @@ export const reasonLabel: Record<string, string> = {
   time: 'Temps écoulé',
 }
 
+/** "Rapide 10 min", "Blitz 3 min + 2 s". */
 export function cadenceLabel(id: string) {
   const c = cadences.find((c) => c.id === id)
-  return c ? `${c.name} ${c.time}` : id
+  return c ? `${c.name} ${c.minutes} min${c.inc ? ` + ${c.inc} s` : ''}` : id
 }
 
 // Opening used by the live game (spectator demo) and the home board.

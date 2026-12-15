@@ -8,7 +8,7 @@ import { Seat as SeatLine, Table, Tabs } from '../components/Table'
 import { Dialog, MoveBadge, btn } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { OPENING_LINE, comment, verdict } from '../lib/commentary'
-import { cadences, coach, liveGame, reasonLabel } from '../lib/data'
+import { cadenceLabel, cadences, coach, liveGame, reasonLabel } from '../lib/data'
 import { RATINGS, classify, estimateElo, ratingLabel, type Rating, type Review } from '../lib/review'
 
 type Mode = 'online' | 'ia' | 'direct'
@@ -341,7 +341,8 @@ export default function Game() {
                 {status}
               </span>
               <span role="status" className={connected ? '' : 'text-danger'}>
-                {cadence.name} {cadence.time} · {spectator ? 'démo' : mode === 'ia' ? 'non classée' : match ? 'match de tournoi' : 'classée'}
+                {cadenceLabel(cadence.id)}
+                {spectator ? ' · démo' : mode === 'ia' ? '' : match ? ' · match de tournoi' : ' · classée'}
                 {!connected && (link === 'connecting' ? ' · connexion…' : ' · connexion perdue, reconnexion…')}
               </span>
             </div>
