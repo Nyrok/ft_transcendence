@@ -110,8 +110,8 @@ export default function Game() {
         spectator
           ? { result: null, title: 'Échec et mat', text: `Victoire des ${winner === 'w' ? 'Blancs' : 'Noirs'}` }
           : winner === me
-            ? { result: 'win', title: 'Victoire', text: `Échec et mat au ${Math.ceil(game.history().length / 2)}ᵉ coup` }
-            : { result: 'loss', title: 'Défaite', text: `Échec et mat au ${Math.ceil(game.history().length / 2)}ᵉ coup` },
+            ? { result: 'win', title: 'Victoire', text: 'Échec et mat' }
+            : { result: 'loss', title: 'Défaite', text: 'Échec et mat' },
       )
     } else if (game.isDraw()) {
       const why = game.isStalemate()
