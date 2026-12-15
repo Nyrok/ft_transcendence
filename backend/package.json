@@ -4,22 +4,30 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node src/seed.ts && node --watch src/server.ts",
+    "dev": "node src/db/seed.ts && node --watch src/server.ts",
     "start": "node src/server.ts",
-    "seed": "node src/seed.ts",
-    "test": "node src/games.test.ts && node src/friends.test.ts && node src/profile.test.ts",
-    "typecheck": "tsc"
+    "seed": "node src/db/seed.ts",
+    "test": "node tests/games.test.ts && node tests/friends.test.ts && node tests/profile.test.ts && node tests/tournaments.test.ts",
+    "typecheck": "tsc",
+    "db:generate": "drizzle-kit generate"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
+    "@fastify/websocket": "^11.3.8",
     "chess.js": "^1.4.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
     "ws": "^8.23.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2"
   }
 }

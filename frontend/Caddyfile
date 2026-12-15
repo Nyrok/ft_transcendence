@@ -1,0 +1,25 @@
+# Self-signed HTTPS for whatever name or IP the browser uses (localhost, a LAN address
+# for the two-machine game). Certificates come from Caddy's local CA, issued on demand.
+{
+	auto_https disable_redirects
+}
+
+:443 {
+	tls internal {
+		on_demand
+	}
+	encode gzip
+
+	# The API and the game WebSocket. Caddy keeps the Host header, which the
+	# backend compares with Origin before accepting a socket.
+	@backend path /api/* /ws
+	handle @backend {
+		reverse_proxy backend:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

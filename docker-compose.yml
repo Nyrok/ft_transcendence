@@ -1,0 +1,44 @@
+# One command: `make` (or copy .env.example to .env, then `docker compose up --build`).
+# Then https://localhost:8443
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      COOKIE_SECURE: "1"
+    volumes:
+      - uploads:/data # uploaded avatars
+    restart: unless-stopped
+
+  web:
+    build: frontend
+    depends_on:
+      - backend
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy:/data # local CA and certificates, kept across restarts
+    restart: unless-stopped
+
+volumes:
+  db:
+  uploads:
+  caddy:
