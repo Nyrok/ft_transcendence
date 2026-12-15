@@ -13,13 +13,19 @@ export function Table({ board, panel }: { board: ReactNode; panel: ReactNode }) 
   )
 }
 
-/** A player's line above or below the board: name, rating, clock. */
-export function Seat({ name, elo, avatar, clock, running = false, low = false }: { name: string; elo?: number | null; /** Picture URL, or null for the default character. Left out: no picture at all. */ avatar?: string | null; clock?: string; running?: boolean; low?: boolean }) {
+/** A player's line above or below the board: name, rating, clock, and what they are saying if anything. */
+export function Seat({ name, elo, avatar, says, clock, running = false, low = false }: { name: string; elo?: number | null; /** Picture URL, or null for the default character. Left out: no picture at all. */ avatar?: string | null; says?: string; clock?: string; running?: boolean; low?: boolean }) {
   return (
     <div className="flex min-h-11 items-center gap-2 py-1">
       {avatar !== undefined && <Avatar name={name} src={avatar} size="sm" />}
       <span className="shrink-0 truncate font-semibold">{name}</span>
       {elo != null && <span className="text-xs text-mute">{elo.toLocaleString('fr-FR')}</span>}
+      {says && (
+        // Speech bubble, tail pointing back at the speaker.
+        <p className="relative ml-2 min-w-0 rounded-lg bg-raised px-2.5 py-1.5 text-xs font-medium leading-snug before:absolute before:-left-1.5 before:top-1/2 before:-translate-y-1/2 before:border-y-[5px] before:border-r-[6px] before:border-y-transparent before:border-r-raised">
+          {says}
+        </p>
+      )}
       {clock && (
         <span
           aria-label={`Pendule ${name}`}

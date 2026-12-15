@@ -303,7 +303,7 @@ export default function Game() {
   const searching = online && !players && !end
 
   const seatLine = (p: Seat, color: Color) => (
-    <SeatLine name={p.name} elo={p.elo} avatar={p.avatar} clock={fmt(clock[color])} running={game.turn() === color && !end && history.length > 0} low={clock[color] < 20} />
+    <SeatLine name={p.name} elo={p.elo} avatar={p.avatar} says={mode === 'ia' && p === opponent ? (said.at(-1)?.text ?? OPENING_LINE) : undefined} clock={fmt(clock[color])} running={game.turn() === color && !end && history.length > 0} low={clock[color] < 20} />
   )
 
   const tabs = [
