@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import AppShell from '../components/AppShell'
-import { Award, CircleX, Handshake, History, ImageUp, KeyRound, LogOut, Save, Trash2, Trophy } from 'lucide-react'
+import { CircleX, Handshake, History, ImageUp, KeyRound, LogOut, Save, Trash2, Trophy } from 'lucide-react'
 import { Avatar, Field, PageTitle, Status, btn, gold } from '../components/ui'
 import { rules, useAuth, type User } from '../lib/auth'
 import { cadenceLabel, resultLabel } from '../lib/data'
@@ -197,10 +197,7 @@ export default function Profile() {
           <div key={label} className="py-5">
             {/* The two ratings are gold, like every other ELO on the site. */}
             <dd className={`text-4xl font-extrabold leading-none tracking-tight ${i < 2 ? `inline-block ${gold}` : ''}`}>{value}</dd>
-            <dt className="mt-1.5 flex items-center gap-1 text-xs text-mute">
-              {i < 2 && <Award className="size-3.5 text-accent" />}
-              {label}
-            </dt>
+            <dt className="mt-1.5 text-xs text-mute">{label}</dt>
           </div>
         ))}
       </dl>

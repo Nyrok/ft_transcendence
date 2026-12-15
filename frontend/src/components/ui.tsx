@@ -1,6 +1,6 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { ratingLabel, type Rating } from '../lib/review'
 
 const variants = {
@@ -47,11 +47,10 @@ export function Avatar({ name, src, size = 'md' }: { name: string; src?: string 
 /** Gold gradient on text, kept for ratings. */
 export const gold = 'bg-gradient-to-b from-[#f9e29a] via-accent to-[#b8801c] bg-clip-text text-transparent'
 
-/** A rating, always shown the same way: icon, number in gold, and the word ELO. Sized by the parent's font size. */
+/** A rating, always shown the same way: number in gold and the word ELO. Sized by the parent's font size. */
 export function Elo({ value, className = '' }: { value: number; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-[0.25em] whitespace-nowrap font-bold ${className}`} title="Classement ELO">
-      <Award className="size-[1.05em] shrink-0 text-accent" />
       <span className={gold}>{value.toLocaleString('fr-FR')}</span>
       <span className="text-[0.7em] font-semibold tracking-wide text-accent/70">ELO</span>
     </span>
