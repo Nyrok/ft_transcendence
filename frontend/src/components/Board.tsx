@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import type { Chess, Color, PieceSymbol, Square } from 'chess.js'
-import { Hash } from 'lucide-react'
+import { Hash, Timer } from 'lucide-react'
 import { MoveBadge } from './ui'
 import type { Rating } from '../lib/review'
 
@@ -22,10 +22,12 @@ type Props = {
   lastMove?: { from: string; to: string } | null
   /** Classification badge pinned on the last move's square. */
   mark?: Rating | null
+  /** Side that lost on time: its king gets a clock badge. */
+  flagged?: Color | null
   onMove?: (from: Square, to: Square, promotion?: PieceSymbol) => void
 }
 
-export default function Board({ game, orientation = 'w', playable = null, lastMove, mark, onMove }: Props) {
+export default function Board({ game, orientation = 'w', playable = null, lastMove, mark, flagged, onMove }: Props) {
   const [selected, setSelected] = useState<Square | null>(null)
   const [promo, setPromo] = useState<FromTo | null>(null)
   const [premove, setPremove] = useState<FromTo | null>(null)
@@ -35,6 +37,7 @@ export default function Board({ game, orientation = 'w', playable = null, lastMo
   const canMove = live && game.turn() === playable
   const targets = selected && canMove ? game.moves({ square: selected, verbose: true }) : []
   const mated = game.isCheckmate() ? game.turn() : null
+  const flaggedKing = flagged ? game.board().flat().find((p) => p?.type === 'k' && p.color === flagged)?.square : undefined
   const checkSquare = game.inCheck()
     ? game.board().flat().find((p) => p?.type === 'k' && p.color === game.turn())?.square
     : undefined
@@ -163,6 +166,13 @@ export default function Board({ game, orientation = 'w', playable = null, lastMo
           <div style={at(checkSquare)} className="absolute size-[12.5%]">
             <span title="Échec et mat" className="absolute -right-[12%] -top-[12%] grid size-[38%] place-items-center rounded-full bg-[#e5484d] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)] drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)]">
               <Hash className="size-[70%]" strokeWidth={3.5} />
+            </span>
+          </div>
+        )}
+        {flaggedKing && (
+          <div style={at(flaggedKing)} className="absolute size-[12.5%]">
+            <span title="Temps écoulé" className="absolute -right-[12%] -top-[12%] grid size-[38%] place-items-center rounded-full bg-[#e5484d] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)] drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)]">
+              <Timer className="size-[70%]" strokeWidth={3} />
             </span>
           </div>
         )}

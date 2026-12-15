@@ -14,7 +14,7 @@ import { MATE, RATINGS, classify, estimateElo, ratingLabel, type Rating, type Re
 type Mode = 'online' | 'ia' | 'direct'
 type Tab = 'partie' | 'chat' | 'bilan'
 /** `result` is from the user's side, null when watching. */
-type End = { result: 'win' | 'loss' | 'draw' | null; title: string; text: string }
+type End = { result: 'win' | 'loss' | 'draw' | null; title: string; text: string; /** Side whose clock ran out. */ flagged?: Color }
 type Seat = { name: string; elo: number | null; avatar?: string | null }
 type ServerPlayer = { pseudo: string; elo: number }
 type ChatLine = { from: string; text: string; time: string }
@@ -159,6 +159,7 @@ export default function Game() {
     if (!online) return
     let stopped = false
     let started = false
+    let mine: Color = 'w' // our colour, known once the game starts
     let retry: ReturnType<typeof setTimeout>
     const secs = (c: Record<Color, number>) => ({ w: c.w / 1000, b: c.b / 1000 })
     const line = (m: ChatLine) => ({ ...m, from: m.from === user?.pseudo ? 'Vous' : m.from })
@@ -181,6 +182,7 @@ export default function Game() {
           game.reset()
           m.moves.forEach((san: string) => game.move(san))
           setMe(m.color)
+          mine = m.color
           setPlayers({ w: m.white, b: m.black })
           setClock(secs(m.clock))
           setChat(m.chat.map(line))
@@ -204,7 +206,8 @@ export default function Game() {
         else if (m.t === 'end') {
           const elo = `${m.delta > 0 ? '+' : ''}${m.delta} ELO, nouveau classement ${m.elo}`
           const title = m.result === 'win' ? 'Victoire' : m.result === 'draw' ? 'Nulle' : 'Défaite'
-          finish({ result: m.result, title, text: `${reasonLabel[m.reason] ?? m.reason} · ${elo}` })
+          const flagged = m.reason !== 'time' ? undefined : (m.result === 'loss') === (mine === 'w') ? 'w' : 'b'
+          finish({ result: m.result, title, text: `${reasonLabel[m.reason] ?? m.reason} · ${elo}`, flagged })
           refresh()
         }
       }
@@ -250,8 +253,8 @@ export default function Game() {
     if (!flagged || end || spectator || online) return
     finish(
       flagged === me
-        ? { result: 'loss', title: 'Défaite', text: 'Temps écoulé' }
-        : { result: 'win', title: 'Victoire', text: 'Temps écoulé' },
+        ? { result: 'loss', title: 'Défaite', text: 'Temps écoulé', flagged }
+        : { result: 'win', title: 'Victoire', text: 'Temps écoulé', flagged },
     )
   }, [flagged])
 
@@ -359,6 +362,7 @@ export default function Game() {
                   playable={spectator || end || view !== null || (online && !players) ? null : me}
                   lastMove={shownLast}
                   mark={ply > 0 ? reviews[ply - 1]?.rating : null}
+                  flagged={view === null ? end?.flagged : null}
                   onMove={(from, to, promotion) => play({ from, to, promotion })}
                 />
               </div>
