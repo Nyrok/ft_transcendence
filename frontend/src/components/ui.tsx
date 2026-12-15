@@ -47,11 +47,11 @@ export function Avatar({ name, src, size = 'md' }: { name: string; src?: string 
 /** Gold gradient on text, kept for ratings. */
 export const gold = 'bg-gradient-to-b from-[#f9e29a] via-accent to-[#b8801c] bg-clip-text text-transparent'
 
-/** A rating, always shown the same way: crown, number in gold and the word ELO. Sized by the parent's font size. */
-export function Elo({ value, className = '' }: { value: number; className?: string }) {
+/** A rating, always shown the same way: number in gold and the word ELO. The crown is for the leaderboard. Sized by the parent's font size. */
+export function Elo({ value, crown = false, className = '' }: { value: number; crown?: boolean; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-[0.25em] whitespace-nowrap font-bold ${className}`} title="Classement ELO">
-      <Crown className="size-[1.05em] shrink-0 text-accent" />
+      {crown && <Crown className="size-[1.05em] shrink-0 text-accent" />}
       <span className={gold}>{value.toLocaleString('fr-FR')}</span>
       <span className="text-[0.7em] font-semibold tracking-wide text-accent/70">ELO</span>
     </span>
