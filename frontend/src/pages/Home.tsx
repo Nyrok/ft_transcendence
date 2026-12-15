@@ -106,7 +106,7 @@ export default function Home() {
         </section>
 
         <section className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-10">
-          <p className="text-xl font-extrabold tracking-tight">Créez votre compte, c’est gratuit.</p>
+          <p className="text-xl font-extrabold tracking-tight">Créez votre compte gratuitement.</p>
           <Link to="/inscription" className={btn('primary', 'lg')}>
             Créer un compte
             <ChevronRight />
