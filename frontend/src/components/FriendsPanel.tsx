@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Check, Clock, Inbox, UserPlus, Users, X } from 'lucide-react'
-import { Avatar, Elo, Field, btn } from './ui'
+import { Avatar, Elo, Field, Spinner, btn } from './ui'
 import { rules, useAuth } from '../lib/auth'
 import { statusLabel, useFriends, type FriendStatus } from '../services/friends'
 
@@ -54,7 +54,7 @@ export default function FriendsPanel() {
           <Field label="Ajouter un ami" name="friend" placeholder="Son pseudo" autoComplete="off" value={pseudo} onChange={(e) => setPseudo(e.target.value)} error={error} hint={notice} />
         </div>
         <button className={`${btn('primary')} mt-[1.6rem] h-10`} disabled={busy || !pseudo.trim()}>
-          <UserPlus />
+          {busy ? <Spinner /> : <UserPlus />}
           Envoyer
         </button>
       </form>

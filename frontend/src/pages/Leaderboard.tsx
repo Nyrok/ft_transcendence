@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trophy } from 'lucide-react'
 import AppShell from '../components/AppShell'
-import { Avatar, Elo, PageTitle } from '../components/ui'
+import { Avatar, Elo, Loading, PageTitle } from '../components/ui'
 import { api, useAuth } from '../lib/auth'
 
 type Row = { pseudo: string; elo: number; avatar: string | null }
@@ -37,6 +37,7 @@ export default function Leaderboard() {
     <AppShell>
       <PageTitle title="Classement" />
 
+      {rows === null && <Loading />}
       <ol className="mt-6 grid grid-cols-3 items-end gap-2">
         {podium.map((i) => {
           const p = rows![i]

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Avatar, Elo } from './ui'
+import { Avatar, Elo, Spinner } from './ui'
 
 /** The playing screen: board in the middle, a full-height panel on the right. */
 export function Table({ board, panel }: { board: ReactNode; panel: ReactNode }) {
@@ -37,11 +37,12 @@ export function EvalBar({ cp, mate, delivered = false, flipped = false }: { cp: 
 }
 
 /** A player's line above or below the board: name, rating, clock, and what they are saying if anything. */
-export function Seat({ name, elo, avatar, crown, says, clock, running = false, low = false }: { name: string; elo?: number | null; /** Picture URL, or null for the default character. Left out: no picture at all. */ avatar?: string | null; crown?: boolean; says?: string; clock?: string; running?: boolean; low?: boolean }) {
+export function Seat({ name, elo, avatar, crown, waiting, says, clock, running = false, low = false }: { name: string; elo?: number | null; /** Picture URL, or null for the default character. Left out: no picture at all. */ avatar?: string | null; crown?: boolean; /** Nobody in this seat yet. */ waiting?: boolean; says?: string; clock?: string; running?: boolean; low?: boolean }) {
   return (
     <div className="flex min-h-11 items-center gap-2 py-1">
       {avatar !== undefined && <Avatar name={name} src={avatar} size="sm" />}
-      <span className="shrink-0 truncate font-semibold">{name}</span>
+      {waiting && <Spinner className="size-4 text-mute" />}
+      <span className={`shrink-0 truncate font-semibold ${waiting ? 'text-mute' : ''}`}>{name}</span>
       {elo != null && <Elo value={elo} crown={crown} className="text-xs" />}
       {says && (
         // Speech bubble, tail pointing back at the speaker.

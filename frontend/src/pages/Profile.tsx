@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import AppShell from '../components/AppShell'
 import { CircleX, Handshake, History, ImageUp, KeyRound, LogOut, Save, Trash2, Trophy } from 'lucide-react'
-import { Avatar, Field, PageTitle, Status, btn, gold } from '../components/ui'
+import { Avatar, Field, PageTitle, Spinner, Status, btn, gold } from '../components/ui'
 import { rules, useAuth, type User } from '../lib/auth'
 import { cadenceLabel, resultLabel } from '../lib/data'
 import { AVATAR_TYPES, avatarError, changePassword, removeAvatar, updateProfile, uploadAvatar } from '../services/profile'
@@ -63,7 +63,7 @@ function AvatarSection({ user }: { user: User }) {
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept={AVATAR_TYPES.join(',')} onChange={pick} className="sr-only" id="avatar-file" />
           <button className={btn('secondary')} disabled={pending} onClick={() => input.current?.click()}>
-            <ImageUp />
+            {pending ? <Spinner /> : <ImageUp />}
             {user.avatar ? 'Changer d’image' : 'Choisir une image'}
           </button>
           {user.avatar && (
@@ -107,7 +107,7 @@ function InfoSection({ user }: { user: User }) {
         <Field label="Adresse email" type="email" autoComplete="email" {...bind('email')} />
         <Status error={error} done={done} />
         <button type="submit" className={`${btn('primary')} justify-self-start`} disabled={pending || unchanged}>
-          <Save />
+          {pending ? <Spinner /> : <Save />}
           Enregistrer
         </button>
       </form>
@@ -154,7 +154,7 @@ function PasswordSection({ user }: { user: User }) {
         <Field label="Confirmer le nouveau mot de passe" autoComplete="new-password" {...bind('confirm')} />
         <Status error={error} done={done} />
         <button type="submit" className={`${btn('primary')} justify-self-start`} disabled={pending}>
-          <KeyRound />
+          {pending ? <Spinner /> : <KeyRound />}
           Changer le mot de passe
         </button>
       </form>

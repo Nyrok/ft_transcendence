@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { Field, PublicHeader, Status, btn } from '../components/ui'
+import { Field, PublicHeader, Spinner, Status, btn } from '../components/ui'
 import { rules, useAuth } from '../lib/auth'
 
 export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
@@ -70,7 +70,7 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
           <Status error={serverError} />
           <button type="submit" disabled={pending} className={`${btn('primary', 'lg')} mt-3 w-full`}>
             {signup ? 'Créer mon compte' : 'Se connecter'}
-            <ArrowRight />
+            {pending ? <Spinner /> : <ArrowRight />}
           </button>
 
           <p className="mt-7 text-mute">

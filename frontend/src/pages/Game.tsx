@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ClipboardList, Flag, Handshake, ListOrdered, LoaderCircle, MessageSquare, RotateCcw, Send, Undo2, X } from 'lucide-react'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ClipboardList, Flag, Handshake, ListOrdered, MessageSquare, RotateCcw, Send, Undo2, X } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import Board from '../components/Board'
 import { EvalBar, Seat as SeatLine, Table, Tabs } from '../components/Table'
-import { Dialog, MoveBadge, btn } from '../components/ui'
+import { Dialog, MoveBadge, Spinner, btn } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { OPENING_LINE, comment, verdict } from '../lib/commentary'
 import { cadenceLabel, cadences, coach, liveGame, reasonLabel } from '../lib/data'
@@ -306,7 +306,7 @@ export default function Game() {
   const searching = online && !players && !end
 
   const seatLine = (p: Seat, color: Color) => (
-    <SeatLine name={p.name} elo={p.elo} avatar={p.avatar} crown={online && !!players && p.elo !== null && p.elo > ((p === opponent ? bottom : opponent).elo ?? Infinity)} says={mode === 'ia' && p === opponent ? (said.at(-1)?.text ?? OPENING_LINE) : undefined} clock={fmt(clock[color])} running={game.turn() === color && !end && history.length > 0} low={clock[color] < 20} />
+    <SeatLine name={p.name} elo={p.elo} avatar={p.avatar} crown={online && !!players && p.elo !== null && p.elo > ((p === opponent ? bottom : opponent).elo ?? Infinity)} waiting={searching && p === opponent} says={mode === 'ia' && p === opponent ? (said.at(-1)?.text ?? OPENING_LINE) : undefined} clock={fmt(clock[color])} running={game.turn() === color && !end && history.length > 0} low={clock[color] < 20} />
   )
 
   const tabs = [
@@ -346,7 +346,9 @@ export default function Game() {
             </div>
             {seatLine(bottom, me)}
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-1 text-xs text-mute">
-              <span aria-live="polite" className={end ? 'text-paper' : ''}>
+              <span aria-live="polite" className="flex items-center gap-1.5">
+                {/* Waiting on someone else: an opponent to be found, or their move. */}
+                {!end && (searching || (!spectator && game.turn() !== me)) && <Spinner className="size-3" />}
                 {status}
               </span>
               <span role="status" className={connected ? '' : 'text-danger'}>
@@ -396,7 +398,7 @@ export default function Game() {
                   ))}
                   {history.length === 0 && (
                     <li className="flex items-center gap-2 text-mute">
-                      {searching && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />}
+                      {searching && <Spinner />}
                       {searching ? (match ? 'En attente de votre adversaire…' : `Recherche d’un adversaire en ${cadence.name}…`) : 'Aucun coup pour l’instant.'}
                     </li>
                   )}
@@ -499,7 +501,8 @@ export default function Game() {
                     {end.title} · {end.text}
                   </p>
                   {!analysed ? (
-                    <p className="mt-3 text-mute">
+                    <p className="mt-3 flex items-center gap-2 text-mute">
+                      <Spinner />
                       Analyse des coups… {reviews.length}/{history.length}
                     </p>
                   ) : spectator ? null : estimate === null ? (

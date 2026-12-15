@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronRight, Crown, Flame, LogOut, Play, Plus, Timer, Trophy, UserPlus, Users, Zap } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import { Segmented } from '../components/Table'
-import { Avatar, Elo, Field, PageTitle, Status, btn } from '../components/ui'
+import { Avatar, Elo, Field, Loading, PageTitle, Spinner, Status, btn } from '../components/ui'
 import { api } from '../lib/auth'
 import { cadenceLabel, cadences } from '../lib/data'
 
@@ -69,6 +69,7 @@ export function Tournaments() {
     <AppShell>
       <PageTitle title="Tournois" />
 
+      {list === null && <Loading />}
       <ul>
         {list?.map((t) => (
           <li key={t.id}>
@@ -111,7 +112,7 @@ export function Tournaments() {
         />
         <Status error={error} />
         <button className={`${btn('primary')} justify-self-start`} disabled={pending}>
-          <Trophy />
+          {pending ? <Spinner /> : <Trophy />}
           Créer et m’inscrire
         </button>
       </form>
@@ -155,7 +156,12 @@ export function Tournament() {
     setPending(false)
   }
 
-  if (t === undefined) return <AppShell>{null}</AppShell>
+  if (t === undefined)
+    return (
+      <AppShell>
+        <Loading />
+      </AppShell>
+    )
   if (t === null)
     return (
       <AppShell>
@@ -200,7 +206,7 @@ export function Tournament() {
           </ul>
           <div className="mt-5 flex items-center gap-3">
             <button className={btn(t.joined ? 'secondary' : 'primary')} disabled={pending} onClick={() => act(t.joined ? 'leave' : 'join')}>
-              {t.joined ? <LogOut /> : <UserPlus />}
+              {pending ? <Spinner /> : t.joined ? <LogOut /> : <UserPlus />}
               {t.joined ? 'Me désinscrire' : 'M’inscrire'}
             </button>
             <Status error={error} />

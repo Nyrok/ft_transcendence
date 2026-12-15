@@ -1,6 +1,6 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Crown, X } from 'lucide-react'
+import { Crown, LoaderCircle, X } from 'lucide-react'
 import { ratingLabel, type Rating } from '../lib/review'
 
 const variants = {
@@ -42,6 +42,21 @@ export function Avatar({ name, src, size = 'md' }: { name: string; src?: string 
   let hash = 0
   for (const c of name.toLowerCase()) hash = (hash * 31 + c.charCodeAt(0)) >>> 0
   return <img src={src ?? `/avatars/${(hash % DEFAULT_AVATARS) + 1}.svg`} alt="" aria-hidden className={`shrink-0 rounded-full bg-raised object-cover ${avatarSize[size]}`} />
+}
+
+/** Shown wherever something is loading or waiting. */
+export function Spinner({ className = 'size-4' }: { className?: string }) {
+  return <LoaderCircle aria-hidden className={`shrink-0 animate-spin motion-reduce:animate-none ${className}`} />
+}
+
+/** A whole page or list still loading. */
+export function Loading() {
+  return (
+    <p role="status" className="flex items-center gap-2 py-6 text-mute">
+      <Spinner />
+      Chargement…
+    </p>
+  )
 }
 
 /** Gold gradient on text, kept for ratings. */
