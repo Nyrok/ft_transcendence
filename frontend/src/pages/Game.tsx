@@ -1,27 +1,38 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ClipboardList, Flag, Handshake, ListOrdered, LoaderCircle, MessageSquare, RotateCcw, Send, Undo2, X } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import Board from '../components/Board'
-import { Avatar, Dialog, OnlineDot, btn, card } from '../components/ui'
+import { Seat as SeatLine, Table, Tabs } from '../components/Table'
+import { Dialog, MoveBadge, btn } from '../components/ui'
 import { useAuth } from '../lib/auth'
-import { aiLevels, cadences, liveGame, reasonLabel } from '../lib/data'
+import { OPENING_LINE, comment, verdict } from '../lib/commentary'
+import { cadences, coach, liveGame, reasonLabel } from '../lib/data'
+import { RATINGS, classify, estimateElo, ratingLabel, type Rating, type Review } from '../lib/review'
 
 type Mode = 'online' | 'ia' | 'direct'
-type End = { title: string; text: string }
-type Seat = { name: string; elo: number | null }
+type Tab = 'partie' | 'chat' | 'bilan'
+/** `result` is from the user's side, null when watching. */
+type End = { result: 'win' | 'loss' | 'draw' | null; title: string; text: string }
+type Seat = { name: string; elo: number | null; avatar?: string | null }
 type ServerPlayer = { pseudo: string; elo: number }
 type ChatLine = { from: string; text: string; time: string }
 
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 
-// TODO: stand-in AI until the minimax engine (P5). Level 1 plays randomly,
-// higher levels take the best capture more often. Online games go through the backend.
-function stubMove(game: Chess, level: number): Move {
+// TODO: stand-in AI until the minimax engine (P5): the best capture two times out of
+// three, a random move otherwise. Online games go through the backend.
+function stubMove(game: Chess): Move {
   const moves = game.moves({ verbose: true })
   const best = [...moves].sort((a, b) => (b.captured ? VALUE[b.captured] : 0) - (a.captured ? VALUE[a.captured] : 0))[0]
-  return best.captured && Math.random() < level / 3 ? best : moves[Math.floor(Math.random() * moves.length)]
+  return best.captured && Math.random() < 2 / 3 ? best : moves[Math.floor(Math.random() * moves.length)]
 }
+
+const FR: Record<string, string> = { N: 'C', B: 'F', R: 'T', Q: 'D', K: 'R' }
+/** SAN with French piece letters. */
+const frSan = (san: string) => san.replace(/[NBRQK]/g, (c) => FR[c])
+const BAD: Rating[] = ['blunder', 'miss', 'mistake', 'inaccuracy']
 
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
@@ -44,8 +55,11 @@ export default function Game() {
   const navigate = useNavigate()
   const { user, refresh } = useAuth()
   const mode = (params.get('mode') ?? 'online') as Mode
-  const cadence = cadences.find((c) => c.id === params.get('cadence')) ?? cadences[1]
-  const level = aiLevels.find((l) => l.level === Number(params.get('level'))) ?? aiLevels[1]
+  const cadence = cadences.find((c) => c.id === params.get('cadence')) ?? cadences[2]
+  // A tournament match: the opponent is known, both players have to show up.
+  const match = Number(params.get('match')) || null
+  const tournament = params.get('tournoi')
+  const exit = tournament ? `/tournois/${tournament}` : '/jouer'
   const spectator = mode === 'direct'
   const online = mode === 'online'
   const [me, setMe] = useState<Color>('w')
@@ -55,8 +69,10 @@ export default function Game() {
   const [clock, setClock] = useState({ w: cadence.minutes * 60, b: cadence.minutes * 60 })
   const [end, setEnd] = useState<End | null>(null)
   const [view, setView] = useState<number | null>(null) // ply being reviewed, null = live
-  const [dialog, setDialog] = useState<'abandon' | 'nulle' | 'fin' | null>(null)
-  const [chat, setChat] = useState<ChatLine[]>(spectator ? [{ from: liveGame.black.name, text: 'Bonne partie ! 👋', time: '14:32' }] : [])
+  const [dialog, setDialog] = useState<'abandon' | 'nulle' | null>(null)
+  const [tab, setTab] = useState<Tab>('partie')
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [chat, setChat] = useState<ChatLine[]>(spectator ? [{ from: liveGame.black.name, text: 'Bonne partie.', time: '14:32' }] : [])
   const browserOnline = useOnline()
 
   // Online game state, driven by the backend over WebSocket.
@@ -67,23 +83,24 @@ export default function Game() {
   const [opponentOnline, setOpponentOnline] = useState(true)
   const connected = online ? link === 'open' : browserOnline
   const them: Color = me === 'w' ? 'b' : 'w'
-  const seat = (p: ServerPlayer): Seat => ({ name: p.pseudo, elo: p.elo })
+  const seat = (p: ServerPlayer): Seat => ({ name: p.pseudo, elo: p.elo, avatar: p.pseudo === user?.pseudo ? user.avatar : null })
 
   const opponent: Seat = spectator
     ? liveGame.black
     : mode === 'ia'
-      ? { name: `IA · Niveau ${level.level}`, elo: level.elo }
+      ? { name: coach.name, elo: null, avatar: coach.avatar }
       : players
         ? seat(players[them])
-        : { name: 'En attente d’un adversaire', elo: null }
-  const bottom: Seat = spectator ? liveGame.white : players ? seat(players[me]) : { name: user!.pseudo, elo: user!.elo }
+        : { name: match ? 'En attente de votre adversaire…' : 'Recherche d’un adversaire…', elo: null }
+  const bottom: Seat = spectator ? liveGame.white : players ? seat(players[me]) : user ? { name: user.pseudo, elo: user.elo, avatar: user.avatar } : { name: 'Invité', elo: null }
 
   const history = game.history({ verbose: true })
   const last = history.at(-1)
 
   function finish(e: End) {
     setEnd(e)
-    setDialog('fin')
+    setDialog(null)
+    setTab('bilan')
   }
 
   function checkEnd() {
@@ -91,10 +108,10 @@ export default function Game() {
       const winner = game.turn() === 'w' ? 'b' : 'w'
       finish(
         spectator
-          ? { title: 'Échec et mat', text: `Victoire des ${winner === 'w' ? 'Blancs' : 'Noirs'}.` }
+          ? { result: null, title: 'Échec et mat', text: `Victoire des ${winner === 'w' ? 'Blancs' : 'Noirs'}` }
           : winner === me
-            ? { title: 'Victoire !', text: 'Échec et mat. Belle partie.' }
-            : { title: 'Partie terminée', text: 'Échec et mat. Une partie ne définit pas votre niveau. À la prochaine !' },
+            ? { result: 'win', title: 'Victoire', text: `Échec et mat au ${Math.ceil(game.history().length / 2)}ᵉ coup` }
+            : { result: 'loss', title: 'Défaite', text: `Échec et mat au ${Math.ceil(game.history().length / 2)}ᵉ coup` },
       )
     } else if (game.isDraw()) {
       const why = game.isStalemate()
@@ -104,7 +121,7 @@ export default function Game() {
           : game.isInsufficientMaterial()
             ? 'Matériel insuffisant'
             : 'Règle des 50 coups'
-      finish({ title: 'Partie nulle', text: `${why}. ½–½` })
+      finish({ result: spectator ? null : 'draw', title: 'Nulle', text: why })
     }
   }
 
@@ -127,14 +144,14 @@ export default function Game() {
     let started = false
     let retry: ReturnType<typeof setTimeout>
     const secs = (c: Record<Color, number>) => ({ w: c.w / 1000, b: c.b / 1000 })
-    const line = (m: ChatLine) => ({ ...m, from: m.from === user!.pseudo ? 'Vous' : m.from })
+    const line = (m: ChatLine) => ({ ...m, from: m.from === user?.pseudo ? 'Vous' : m.from })
 
     function connect() {
       const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
       socket.current = ws
       ws.onopen = () => {
         setLink('open')
-        if (!started) ws.send(JSON.stringify({ t: 'seek', cadence: cadence.id }))
+        if (!started) ws.send(JSON.stringify(match ? { t: 'seek', match } : { t: 'seek', cadence: cadence.id }))
       }
       ws.onclose = (e) => {
         setLink('closed')
@@ -160,19 +177,16 @@ export default function Game() {
           setDrawOffer(null)
           setView(null)
           rerender()
+        } else if (m.t === 'error' && !started) {
+          // The match is not playable (already decided, or not ours).
+          navigate(exit, { replace: true })
         } else if (m.t === 'draw') setDrawOffer('in')
         else if (m.t === 'chat') setChat((c) => [...c, line(m)])
         else if (m.t === 'presence') setOpponentOnline(m.online)
         else if (m.t === 'end') {
-          const elo = `${m.delta > 0 ? '+' : ''}${m.delta} ELO · nouveau classement ${m.elo.toLocaleString('fr-FR')}`
-          const why = reasonLabel[m.reason] ?? m.reason
-          finish(
-            m.result === 'win'
-              ? { title: 'Victoire !', text: `${why}. ${elo}` }
-              : m.result === 'draw'
-                ? { title: 'Partie nulle', text: `${why}. ${elo}` }
-                : { title: 'Partie terminée', text: `${m.reason === 'resign' ? 'Vous avez abandonné' : why}. ${elo}` },
-          )
+          const elo = `${m.delta > 0 ? '+' : ''}${m.delta} ELO, nouveau classement ${m.elo.toLocaleString('fr-FR')}`
+          const title = m.result === 'win' ? 'Victoire' : m.result === 'draw' ? 'Nulle' : 'Défaite'
+          finish({ result: m.result, title, text: `${reasonLabel[m.reason] ?? m.reason} · ${elo}` })
           refresh()
         }
       }
@@ -199,7 +213,7 @@ export default function Game() {
       return () => clearTimeout(t)
     }
     if (game.turn() === me) return
-    const t = setTimeout(() => play(stubMove(game, level.level).san), 600 + Math.random() * 1400)
+    const t = setTimeout(() => play(stubMove(game).san), 600 + Math.random() * 1400)
     return () => clearTimeout(t)
   }, [history.length, end])
 
@@ -218,10 +232,23 @@ export default function Game() {
     if (!flagged || end || spectator || online) return
     finish(
       flagged === me
-        ? { title: 'Temps écoulé', text: 'Votre pendule est tombée. 0–1' }
-        : { title: 'Victoire au temps !', text: 'La pendule adverse est tombée. 1–0' },
+        ? { result: 'loss', title: 'Défaite', text: 'Temps écoulé' }
+        : { result: 'win', title: 'Victoire', text: 'Temps écoulé' },
     )
   }, [flagged])
+
+  // Move classification, one ply per tick so the board never freezes.
+  // Online it only starts once the game is over: rating moves live would be outside help.
+  const reviewing = !online || !!end
+  useEffect(() => {
+    const next = reviews.length
+    if (!reviewing || next >= history.length) return
+    const t = setTimeout(() => {
+      const review = classify(game.history(), next)
+      setReviews((r) => (r.length === next ? [...r, review] : r))
+    }, 0)
+    return () => clearTimeout(t)
+  }, [reviewing, reviews.length, history.length])
 
   const shown = useMemo(() => {
     if (view === null) return game
@@ -231,6 +258,20 @@ export default function Game() {
   }, [view, history.length])
   const shownLast = view === null ? last : history[view - 1]
   const ply = view ?? history.length
+  const goto = (to: number) => setView(to >= history.length ? null : to)
+
+  const moveList = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    if (view === null) moveList.current?.scrollTo({ top: moveList.current.scrollHeight })
+  }, [history.length, view, tab])
+
+  // The commentator only shows up against the AI.
+  const remark = (i: number) => (mode === 'ia' ? comment(history[i], reviews[i], history[i].color === me, i) : null)
+  // What the coach has said up to the position on screen: stepping back through the moves steps back through its remarks.
+  const said = reviews.slice(0, ply).flatMap((_, i) => {
+    const text = remark(i)
+    return text ? [{ ply: i + 1, text }] : []
+  })
 
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -244,108 +285,98 @@ export default function Game() {
   }
 
   const status = end
-    ? end.title
+    ? `${end.title} · ${end.text}`
     : spectator
-      ? `Au tour des ${game.turn() === 'w' ? 'Blancs' : 'Noirs'} · En direct`
+      ? `Trait aux ${game.turn() === 'w' ? 'Blancs' : 'Noirs'}`
       : online && !players
-        ? 'Recherche d’un adversaire…'
+        ? (match ? 'En attente de votre adversaire…' : 'Recherche d’un adversaire…')
         : online && !opponentOnline
-          ? `${opponent.name} s’est déconnecté · sa pendule tourne`
+          ? `${opponent.name} s’est déconnecté, sa pendule tourne`
           : drawOffer === 'in'
             ? `${opponent.name} propose la nulle`
             : game.turn() === me
-        ? game.inCheck()
-          ? 'Échec ! À vous de jouer'
-          : 'À vous de jouer'
-        : `${opponent.name} réfléchit…`
+              ? game.inCheck()
+                ? 'Vous êtes en échec, à vous de jouer'
+                : 'À vous de jouer'
+              : `${opponent.name} réfléchit…`
 
-  const player = (p: Seat, color: Color) => (
-    <div className={`${card} flex items-center gap-3 px-4 py-3`}>
-      <Avatar name={p.name} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">
-          {p.name} {p.elo !== null && <span className="ml-1 font-normal text-lilac-muted">{p.elo.toLocaleString('fr-FR')}</span>}
-        </p>
-        <p className="text-xs text-lilac-muted">{color === 'w' ? 'Blancs' : 'Noirs'}</p>
-      </div>
-      <span
-        className={`rounded-lg px-3 py-1.5 font-mono text-2xl font-bold tabular-nums ${
-          game.turn() === color && !end ? 'bg-gold text-plum' : 'bg-plum-deep text-lilac'
-        } ${clock[color] < 20 && !end ? 'animate-pulse' : ''}`}
-        aria-label={`Pendule ${p.name}`}
-      >
-        {fmt(clock[color])}
-      </span>
-    </div>
+  const searching = online && !players && !end
+
+  const seatLine = (p: Seat, color: Color) => (
+    <SeatLine name={p.name} elo={p.elo} avatar={p.avatar} clock={fmt(clock[color])} running={game.turn() === color && !end && history.length > 0} low={clock[color] < 20} />
   )
 
+  const tabs = [
+    ...(end ? [{ id: 'bilan' as const, label: 'Bilan', icon: ClipboardList }] : []),
+    { id: 'partie' as const, label: 'Partie', icon: ListOrdered },
+    ...(mode === 'ia' ? [] : [{ id: 'chat' as const, label: 'Discussion', icon: MessageSquare }]),
+  ]
+
+  const count = (color: Color, rating: Rating) => reviews.filter((r, i) => r.rating === rating && history[i].color === color).length
+  const analysed = reviews.length >= history.length
+  const estimate = estimateElo(reviews.filter((_, i) => history[i].color === me))
+  const worst = reviews
+    .map((review, i) => ({ review, i }))
+    .filter(({ review, i }) => history[i].color === me && BAD.includes(review.rating))
+    .sort((a, b) => b.review.loss - a.review.loss)
+    .slice(0, 3)
+
   return (
-    <AppShell>
-      {() => (
-        <>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold">
-                {cadence.name} · {cadence.time.replace('+', ' + ')}
-              </h1>
-              <p className="mt-1 text-sm text-lilac-muted">
-                {spectator
-                  ? `En direct · ${liveGame.spectators} spectateurs`
-                  : mode === 'ia'
-                    ? 'Entraînement · Partie non classée'
-                    : players
-                      ? 'Partie classée'
-                      : 'Partie classée · Recherche en cours'}
-              </p>
+    <AppShell wide>
+      <Table
+        board={
+          <>
+            {seatLine(opponent, them)}
+            <Board
+              game={shown}
+              orientation={me}
+              playable={spectator || end || view !== null || (online && !players) ? null : me}
+              lastMove={shownLast}
+              mark={ply > 0 ? reviews[ply - 1]?.rating : null}
+              onMove={(from, to, promotion) => play({ from, to, promotion })}
+            />
+            {seatLine(bottom, me)}
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-1 text-xs text-mute">
+              <span aria-live="polite" className={end ? 'text-paper' : ''}>
+                {status}
+              </span>
+              <span role="status" className={connected ? '' : 'text-danger'}>
+                {cadence.name} {cadence.time} · {spectator ? 'démo' : mode === 'ia' ? 'non classée' : match ? 'match de tournoi' : 'classée'}
+                {!connected && (link === 'connecting' ? ' · connexion…' : ' · connexion perdue, reconnexion…')}
+              </span>
             </div>
-            <Link to="/lobby" className={btn('secondary')}>
-              ← Lobby
-            </Link>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
-            <div className="grid min-w-0 grid-cols-1 content-start gap-3">
-              {player(opponent, them)}
-              <Board
-                game={shown}
-                orientation={me}
-                playable={spectator || end || view !== null || (online && !players) ? null : me}
-                lastMove={shownLast}
-                onMove={(from, to, promotion) => play({ from, to, promotion })}
-              />
-              {player(bottom, me)}
-              <div className="flex justify-between text-sm">
-                <span className="flex items-center gap-2 font-semibold text-gold">
-                  <span className="size-2 rounded-full bg-gold" aria-hidden /> {status}
-                </span>
-                <span className={`flex items-center gap-2 ${connected ? 'text-lilac-muted' : 'text-rose-300'}`} role="status">
-                  {connected ? <OnlineDot /> : null}
-                  {connected ? 'Connexion stable' : link === 'connecting' ? 'Connexion…' : 'Connexion perdue · reconnexion…'}
-                </span>
+            {drawOffer === 'in' && !end && (
+              <div className="flex gap-2 pb-2">
+                <button className={`${btn('primary')} flex-1`} onClick={() => sendWs({ t: 'draw' })}>
+                  Accepter la nulle
+                </button>
+                <button className={`${btn('secondary')} flex-1`} onClick={() => setDrawOffer(null)}>
+                  Continuer à jouer
+                </button>
               </div>
-              {drawOffer === 'in' && !end && (
-                <div className="flex gap-2">
-                  <button className={`${btn('primary')} flex-1`} onClick={() => sendWs({ t: 'draw' })}>
-                    Accepter la nulle
-                  </button>
-                  <button className={`${btn('secondary')} flex-1`} onClick={() => setDrawOffer(null)}>
-                    Continuer à jouer
-                  </button>
-                </div>
-              )}
-            </div>
+            )}
+          </>
+        }
+        panel={
+          <>
+            <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-            <div className="grid min-w-0 grid-cols-1 content-start gap-6">
-              <section className={`${card} p-6`} aria-label="Coups">
-                <h2 className="font-semibold text-gold">Coups</h2>
-                <ol className="mt-4 max-h-56 overflow-y-auto">
+            {tab === 'partie' && (
+              <>
+                <ol ref={moveList} aria-label="Coups" className="min-h-24 flex-1 overflow-y-auto px-4 py-3 max-lg:max-h-56">
                   {Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => (
-                    <li key={i} className={`grid grid-cols-[2.5rem_1fr_1fr] rounded-lg px-3 py-2 ${Math.ceil(ply / 2) === i + 1 ? 'bg-plum-raised' : ''}`}>
-                      <span className="text-lilac-muted">{i + 1}</span>
+                    <li key={i} className="grid grid-cols-[1.75rem_1fr_1fr] items-center py-0.5">
+                      <span className="text-mute">{i + 1}</span>
                       {[2 * i, 2 * i + 1].map((k) =>
                         history[k] ? (
-                          <button key={k} onClick={() => setView(k + 1 === history.length ? null : k + 1)} className={`text-left ${ply === k + 1 ? 'font-semibold text-gold' : ''}`}>
-                            {history[k].san}
+                          <button
+                            key={k}
+                            onClick={() => goto(k + 1)}
+                            aria-current={ply === k + 1}
+                            className={`-ml-1 flex items-center gap-1.5 justify-self-start rounded px-1.5 py-0.5 font-medium hover:bg-raised ${ply === k + 1 ? 'bg-raised' : ''}`}
+                          >
+                            {reviews[k] && <MoveBadge rating={reviews[k].rating} />}
+                            {frSan(history[k].san)}
                           </button>
                         ) : (
                           <span key={k} />
@@ -353,106 +384,227 @@ export default function Game() {
                       )}
                     </li>
                   ))}
-                  {history.length === 0 && <li className="px-3 py-2 text-sm text-lilac-muted">Aucun coup pour l’instant.</li>}
+                  {history.length === 0 && (
+                    <li className="flex items-center gap-2 text-mute">
+                      {searching && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />}
+                      {searching ? (match ? 'En attente de votre adversaire, la partie démarre dès qu’il arrive.' : `Recherche d’un adversaire en ${cadence.name}…`) : 'Aucun coup pour l’instant.'}
+                    </li>
+                  )}
                 </ol>
-                <div className="mt-4 grid grid-cols-4 gap-2">
+
+                <div className="grid grid-cols-4 border-t border-line">
                   {(
                     [
-                      ['|‹', 'Début', 0],
-                      ['‹', 'Coup précédent', Math.max(0, ply - 1)],
-                      ['›', 'Coup suivant', Math.min(history.length, ply + 1)],
-                      ['›|', 'Position actuelle', history.length],
+                      [ChevronFirst, 'Début', 0],
+                      [ChevronLeft, 'Coup précédent', Math.max(0, ply - 1)],
+                      [ChevronRight, 'Coup suivant', ply + 1],
+                      [ChevronLast, 'Position actuelle', history.length],
                     ] as const
-                  ).map(([label, aria, to]) => (
-                    <button key={aria} aria-label={aria} className={btn('secondary')} onClick={() => setView(to === history.length ? null : to)}>
-                      {label}
+                  ).map(([Icon, aria, to]) => (
+                    <button key={aria} aria-label={aria} title={aria} className="grid h-9 place-items-center text-mute hover:bg-raised hover:text-paper" onClick={() => goto(to)}>
+                      <Icon className="size-4" />
                     </button>
                   ))}
                 </div>
-                {last && <p className="mt-4 text-sm text-lilac-muted">Dernier coup : {last.from} → {last.to}</p>}
 
-                {!spectator && (
-                  <div className="mt-5 grid grid-cols-2 gap-2">
-                    <button className={btn('outline')} disabled={!!end || !players || drawOffer === 'out'} onClick={() => setDialog('nulle')}>
-                      {drawOffer === 'out' ? 'Nulle proposée' : '½ Nulle'}
-                    </button>
-                    <button className={btn('outline')} disabled={!!end || (online && !players)} onClick={() => setDialog('abandon')}>
-                      ⚑ Abandonner
+                {mode === 'ia' && (
+                  <div className="flex items-end gap-2.5 border-t border-line px-4 py-3" aria-live="polite">
+                    <img src={coach.avatar} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+                    <div className="grid min-w-0 flex-1 justify-items-start gap-1.5">
+                      <p className="text-xs font-semibold">{coach.name}</p>
+                      {/* The remark before: smaller, and a click goes back to the move it was about. */}
+                      {said.length > 1 && (
+                        <button onClick={() => goto(said.at(-2)!.ply)} title="Revenir à ce coup" className="rounded-lg bg-raised/60 px-2.5 py-1.5 text-left text-xs leading-snug text-mute hover:bg-raised hover:text-paper">
+                          {said.at(-2)!.text}
+                        </button>
+                      )}
+                      <p className="relative min-h-14 w-full rounded-xl rounded-bl-none bg-raised px-3 py-2.5 text-[0.95rem] font-medium leading-snug before:absolute before:-left-1.5 before:bottom-0 before:border-b-8 before:border-l-8 before:border-b-raised before:border-l-transparent">
+                        {said.at(-1)?.text ?? OPENING_LINE}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {searching && (
+                  <div className="border-t border-line p-4">
+                    <button
+                      className={`${btn('secondary')} w-full`}
+                      onClick={() => {
+                        sendWs({ t: 'cancel' })
+                        navigate(exit, { replace: true })
+                      }}
+                    >
+                      <X />
+                      {match ? 'Retour au tournoi' : 'Annuler la recherche'}
                     </button>
                   </div>
                 )}
-              </section>
 
-              <section className={`${card} p-6`} aria-label="Discussion">
-                <h2 className="text-xl font-bold">Discussion</h2>
-                <p className="mt-1 text-xs text-lilac-muted">Restez fair-play. Le respect fait partie du jeu.</p>
-                <ul className="mt-4 grid max-h-64 gap-2 overflow-y-auto" aria-live="polite">
+                {!spectator && !end && !searching && (
+                  <div className="flex gap-2 border-t border-line p-4">
+                    {online && (
+                      <button className={`${btn('secondary')} flex-1`} disabled={!players || drawOffer === 'out'} onClick={() => setDialog('nulle')}>
+                        <Handshake />
+                        {drawOffer === 'out' ? 'Nulle proposée' : 'Nulle'}
+                      </button>
+                    )}
+                    <button className={`${btn('secondary')} flex-1`} disabled={online && !players} onClick={() => setDialog('abandon')}>
+                      <Flag />
+                      Abandonner
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {tab === 'chat' && (
+              <>
+                <ul className="grid min-h-24 flex-1 content-start gap-3 overflow-y-auto px-4 py-3 max-lg:max-h-64" aria-live="polite">
                   {chat.map((m, i) => (
-                    <li key={i} className={`rounded-xl p-3 ${m.from === 'Vous' ? 'bg-plum-deep/60' : 'bg-plum-raised'}`}>
-                      <p className={`text-xs font-semibold ${m.from === 'Vous' ? 'text-lilac-muted' : 'text-gold'}`}>
-                        {m.from} · {m.time}
+                    <li key={i}>
+                      <p className="text-xs text-mute">
+                        <b className={`font-semibold ${m.from === 'Vous' ? '' : 'text-paper'}`}>{m.from}</b> · {m.time}
                       </p>
-                      <p className="mt-1">{m.text}</p>
+                      <p>{m.text}</p>
                     </li>
                   ))}
+                  {chat.length === 0 && <li className="text-mute">Aucun message pour l’instant.</li>}
                 </ul>
-                <form onSubmit={send} className="mt-3 flex gap-2">
+                <form onSubmit={send} className="flex gap-2 border-t border-line p-4">
                   <label htmlFor="msg" className="sr-only">
                     Message
                   </label>
-                  <input id="msg" name="msg" maxLength={300} autoComplete="off" placeholder="Écrire un message…" className="h-11 min-w-0 flex-1 rounded-xl border border-lilac/15 bg-plum-deep px-4 text-sm placeholder:text-lilac-dim focus:border-gold focus:outline-none" />
-                  <button className={btn('primary')}>Envoyer</button>
+                  <input id="msg" name="msg" maxLength={300} autoComplete="off" placeholder="Écrire un message…" className="h-9 min-w-0 flex-1 rounded border border-line bg-ink px-3 placeholder:text-mute/60 focus:border-accent focus:outline-none" />
+                  <button className={btn('primary')} aria-label="Envoyer">
+                    <Send />
+                  </button>
                 </form>
-              </section>
-            </div>
-          </div>
+              </>
+            )}
 
-          <Dialog open={dialog === 'abandon'} onClose={() => setDialog(null)} title="Abandonner la partie ?">
-            <p>Cette action met fin à la partie en cours et donne la victoire à votre adversaire.</p>
-            <button
-              className={btn('primary', 'lg')}
-              onClick={() => {
-                if (!online) return finish({ title: 'Partie terminée', text: 'Vous avez abandonné. Victoire de votre adversaire · 0–1' })
-                sendWs({ t: 'resign' })
-                setDialog(null)
-              }}
-            >
-              Confirmer l’abandon
-            </button>
-            <button className={btn('secondary', 'lg')} onClick={() => setDialog(null)}>
-              Annuler
-            </button>
-          </Dialog>
+            {tab === 'bilan' && end && (
+              <div className="flex-1 overflow-y-auto">
+                <div className="px-4 py-4">
+                  <p className="text-xs text-mute">
+                    {end.title} · {end.text}
+                  </p>
+                  {!analysed ? (
+                    <p className="mt-3 text-mute">
+                      Analyse des coups… {reviews.length}/{history.length}
+                    </p>
+                  ) : spectator ? null : estimate === null ? (
+                    mode === 'ia' && <p className="mt-2 text-base font-medium leading-snug">{verdict(end.result ?? 'draw', null, user?.elo ?? null)}</p>
+                  ) : (
+                    <>
+                      <p className="mt-2 text-7xl font-extrabold leading-[0.9] tracking-tight">{estimate}</p>
+                      <p className="mt-2 text-base font-medium leading-snug">
+                        ELO estimé de cette partie.
+                        {mode === 'ia' && (
+                          <>
+                            <br />
+                            {verdict(end.result ?? 'draw', estimate, user?.elo ?? null)}
+                          </>
+                        )}
+                      </p>
+                    </>
+                  )}
+                </div>
 
-          <Dialog open={dialog === 'nulle'} onClose={() => setDialog(null)} title="Proposer la nulle ?">
-            <p>{opponent.name} recevra votre proposition et pourra l’accepter ou la refuser.</p>
-            <button
-              className={btn('primary', 'lg')}
-              onClick={() => {
-                sendWs({ t: 'draw' })
-                setDrawOffer('out')
-                setDialog(null)
-              }}
-            >
-              Envoyer la proposition
-            </button>
-            <button className={btn('secondary', 'lg')} onClick={() => setDialog(null)}>
-              Annuler
-            </button>
-          </Dialog>
+                {analysed && worst.length > 0 && (
+                  <ol className="border-t border-line">
+                    {worst.map(({ review, i }) => (
+                      <li key={i} className="border-b border-line">
+                        <button onClick={() => goto(i + 1)} className="grid w-full grid-cols-[1.5rem_1fr] items-center px-4 py-2 text-left hover:bg-raised">
+                          <MoveBadge rating={review.rating} />
+                          <b className="font-semibold">
+                            {Math.floor(i / 2) + 1}.{history[i].color === 'b' ? '..' : ''} {frSan(history[i].san)}
+                          </b>
+                          <span className={`col-start-2 ${mode === 'ia' ? 'text-[0.95rem] font-medium leading-snug' : 'text-xs text-mute'}`}>{remark(i) ?? ratingLabel[review.rating]}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
 
-          <Dialog open={dialog === 'fin'} onClose={() => setDialog(null)} title={end?.title ?? ''}>
-            <p>{end?.text}</p>
-            <button className={btn('primary', 'lg')} onClick={() => navigate('/lobby')}>
-              Retour au lobby
-            </button>
-            <button className={btn('secondary', 'lg')} onClick={() => setDialog(null)}>
-              Revoir la partie
-            </button>
-          </Dialog>
-        </>
-      )}
+                {analysed && history.length > 0 && (
+                  <table className="w-full">
+                    <thead>
+                      <tr className="text-xs text-mute">
+                        <th className="w-16 px-2 py-2 font-medium">{bottom.name}</th>
+                        <th />
+                        <th className="w-16 px-2 py-2 font-medium">{opponent.name}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {RATINGS.map((r) => (
+                        <tr key={r} className="border-t border-line">
+                          <td className="py-1.5 text-center font-semibold">{count(me, r) || '–'}</td>
+                          <td className="flex items-center gap-2 py-1.5">
+                            <MoveBadge rating={r} />
+                            {ratingLabel[r]}
+                          </td>
+                          <td className="py-1.5 text-center font-semibold">{count(them, r) || '–'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+
+                <div className="flex gap-2 border-t border-line p-4">
+                  {!spectator && !match && (
+                    <button className={`${btn('primary')} flex-1`} onClick={() => navigate(0)}>
+                      <RotateCcw />
+                      {mode === 'ia' ? 'Revanche' : 'Rejouer'}
+                    </button>
+                  )}
+                  <Link to={exit} replace className={`${btn(match ? 'primary' : 'secondary')} flex-1`}>
+                    <Undo2 />
+                    {match ? 'Retour au tournoi' : 'Retour'}
+                  </Link>
+                </div>
+              </div>
+            )}
+          </>
+        }
+      />
+
+      <Dialog open={dialog === 'abandon'} onClose={() => setDialog(null)} title="Abandonner la partie ?">
+        <p>La partie s’arrête et la victoire revient à votre adversaire.</p>
+        <div className="flex gap-2">
+          <button
+            className={`${btn('primary')} flex-1`}
+            onClick={() => {
+              if (!online) return finish({ result: 'loss', title: 'Défaite', text: 'Abandon' })
+              sendWs({ t: 'resign' })
+              setDialog(null)
+            }}
+          >
+            Abandonner
+          </button>
+          <button className={`${btn('secondary')} flex-1`} onClick={() => setDialog(null)}>
+            Annuler
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog open={dialog === 'nulle'} onClose={() => setDialog(null)} title="Proposer la nulle ?">
+        <p>{opponent.name} pourra l’accepter ou continuer à jouer.</p>
+        <div className="flex gap-2">
+          <button
+            className={`${btn('primary')} flex-1`}
+            onClick={() => {
+              sendWs({ t: 'draw' })
+              setDrawOffer('out')
+              setDialog(null)
+            }}
+          >
+            Proposer
+          </button>
+          <button className={`${btn('secondary')} flex-1`} onClick={() => setDialog(null)}>
+            Annuler
+          </button>
+        </div>
+      </Dialog>
     </AppShell>
   )
 }
-

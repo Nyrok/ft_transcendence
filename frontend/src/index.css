@@ -1,25 +1,28 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/montserrat";
 
-/* Palette "Aubergine et lilas" : #3A2A4D, #E4DDEE, chaleur #F5B83D */
+/* Sober dark UI, one accent. Montserrat throughout: the free geometric sans closest to Gotham. */
 @theme {
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --color-plum: #3a2a4d;        /* principale 1 : fond */
-  --color-plum-deep: #2e2140;   /* champs, zones creuses */
-  --color-plum-card: #45355a;   /* cartes */
-  --color-plum-raised: #54426b; /* boutons secondaires, encarts */
-  --color-lilac: #e4ddee;       /* principale 2 : texte, cases claires */
-  --color-lilac-muted: #b6aac8; /* texte secondaire */
-  --color-lilac-dim: #8c7ba8;   /* cases sombres, texte discret */
-  --color-gold: #f5b83d;        /* chaleur : actions, accents */
-  --color-gold-soft: #f7d57f;   /* surbrillance case claire */
-  --color-gold-deep: #e3b04b;   /* surbrillance case sombre */
+  --font-sans: "Montserrat Variable", system-ui, sans-serif;
+  --color-ink: #151515;      /* page background */
+  --color-panel: #1c1c1c;    /* side panels, fields */
+  --color-raised: #262626;   /* hover, selected rows */
+  --color-line: #2a2a2a;     /* hairlines */
+  --color-mute: #8b8882;     /* secondary text */
+  --color-paper: #eceae6;    /* text */
+  --color-accent: #e2b23c;   /* primary action, active marker, last move */
+  --color-danger: #f0767a;
+  --color-ok: #7fc4a0;
+  --color-sq-light: #d9d4c7;
+  --color-sq-dark: #6c7783;
 }
 
 @layer base {
   html { color-scheme: dark; }
-  body { @apply bg-plum text-lilac font-sans antialiased; }
-  ::selection { @apply bg-gold text-plum; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-gold; }
-  dialog::backdrop { background: rgb(30 20 42 / 0.7); backdrop-filter: blur(3px); }
+  body { @apply bg-ink text-paper font-sans text-sm antialiased; font-variant-numeric: tabular-nums; }
+  ::selection { @apply bg-accent text-ink; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.65); }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
 }

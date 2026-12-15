@@ -23,7 +23,8 @@ export type User = {
 
 type Auth = {
   user: User | null | undefined // undefined while the session is being checked
-  login: (pseudo: string, password: string) => Promise<void>
+  /** `id` is a pseudo or an email. */
+  login: (id: string, password: string) => Promise<void>
   signup: (pseudo: string, email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -55,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         refresh,
         setUser,
-        login: (pseudo, password) => api<User>('/api/login', { pseudo, password }).then(setUser),
+        login: (id, password) => api<User>('/api/login', { pseudo: id, password }).then(setUser),
         signup: (pseudo, email, password) => api<User>('/api/signup', { pseudo, email, password }).then(setUser),
         logout: () => api<void>('/api/logout', {}).finally(() => setUser(null)),
       }}
@@ -67,10 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export const useAuth = () => useContext(AuthContext)
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+/** Waits for the session check. With `guest`, visitors without an account get in too. */
+export function RequireAuth({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
   const { user } = useAuth()
   if (user === undefined) return null
-  return user ? children : <Navigate to="/connexion" replace />
+  return user || guest ? children : <Navigate to="/connexion" replace />
 }
 
 // Same rules are enforced by the backend (backend/src/db.ts).

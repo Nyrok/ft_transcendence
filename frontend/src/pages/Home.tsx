@@ -1,11 +1,22 @@
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
+import { ChevronRight, Globe, Medal, Trophy, Users } from 'lucide-react'
 import Board from '../components/Board'
-import { Footer, OnlineDot, PublicHeader, btn, card, eyebrow } from '../components/ui'
-import { ONLINE, features, liveGame } from '../lib/data'
+import { MoveBadge, PublicHeader, btn } from '../components/ui'
+import { useAuth } from '../lib/auth'
+import { coach, liveGame } from '../lib/data'
+import { RATINGS, ratingLabel } from '../lib/review'
 
+const more = [
+  { icon: Trophy, title: 'Un classement ELO', text: 'Chaque partie en ligne fait monter ou descendre votre ELO, et les vingt meilleurs joueurs sont affichés.' },
+  { icon: Medal, title: 'Des tournois', text: 'Créez un tournoi à élimination directe pour 4 ou 8 joueurs. Il démarre quand il est complet et le tableau se remplit au fil des matchs.' },
+  { icon: Users, title: 'Vos amis', text: 'Ajoutez des joueurs en amis pour voir qui est en ligne et qui est en pleine partie.' },
+]
+
+/** Public landing: play right away, then what the site gives a player. */
 export default function Home() {
+  const { user } = useAuth()
   const { game, last } = useMemo(() => {
     const g = new Chess()
     liveGame.moves.slice(0, 7).forEach((m) => g.move(m))
@@ -13,86 +24,95 @@ export default function Home() {
     return { game: g, last: { from: h.from, to: h.to } }
   }, [])
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 sm:px-8">
-        <section className="grid items-center gap-12 py-14 lg:grid-cols-[1.1fr_1fr] lg:py-24">
-          <div>
-            <p className={`${eyebrow} inline-block rounded-lg bg-plum-card px-3 py-2`}>Le club d’échecs de votre génération</p>
-            <h1 className="mt-7 text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
-              Chaque partie commence par un premier coup.
-            </h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-lilac-muted sm:text-xl">
-              Une partie entre deux cours, une rivalité entre amis, un tournoi le jeudi soir. Jouez en ligne ou contre l’IA, et
-              regardez progresser votre ELO.
-            </p>
-            <div className="mt-9 grid gap-3 sm:grid-cols-2">
-              <Link to="/inscription" className={btn('primary', 'lg')}>
-                Créer un compte →
-              </Link>
-              <Link to="/connexion" className={btn('secondary', 'lg')}>
-                Se connecter
-              </Link>
-            </div>
-            <p className="mt-8 flex items-center gap-4 text-sm text-lilac-muted">
-              <span className="flex items-center gap-2 rounded-lg bg-plum-card px-3 py-2 font-bold text-gold">
-                <OnlineDot /> {ONLINE.toLocaleString('fr-FR')}
-              </span>
-              joueurs en ligne · gratuit, sans publicité
-            </p>
-          </div>
+  if (user) return <Navigate to="/jouer" replace />
 
-          <figure className={`${card} p-6`}>
-            <figcaption className="mb-5 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-lilac-muted">Partie du moment</span>
-              <span className="rounded-lg bg-plum-raised px-3 py-2 text-xs font-bold text-gold">BLITZ · 3+2</span>
-            </figcaption>
-            <Board game={game} lastMove={last} />
-            <div className="mt-5 flex items-center justify-between">
-              <p className="font-semibold">
-                {liveGame.white.name} <span className="font-normal text-lilac-muted">{liveGame.white.elo.toLocaleString('fr-FR')}</span>
-              </p>
-              <span className="text-2xl font-bold tabular-nums text-gold">02:46</span>
+  const choice = 'flex items-center gap-4 rounded-lg px-5 py-4 text-left transition'
+  return (
+    <div className="min-h-dvh">
+      <PublicHeader />
+      <main className="mx-auto max-w-6xl px-5">
+        <section className="grid items-center gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:py-14">
+          <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-12rem))] max-lg:order-last">
+            <Board game={game} lastMove={last} mark="book" />
+          </div>
+          <div>
+            <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Jouez aux échecs et voyez ce que valait chaque coup.</h1>
+            <p className="mt-4 text-base text-mute">Une partie se lance en un clic, sans compte, contre {coach.name}. Avec un compte, vous jouez contre d’autres joueurs.</p>
+            <div className="mt-7 grid gap-3">
+              <Link to="/partie?mode=ia&cadence=rapide" className={`${choice} bg-accent text-ink hover:brightness-110`}>
+                <img src={coach.avatar} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+                <span className="flex-1">
+                  <span className="block text-lg font-extrabold leading-tight">Jouer contre {coach.name}</span>
+                  <span className="text-sm font-medium opacity-80">Sans compte, il commente vos coups</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0" />
+              </Link>
+              <Link to="/inscription" className={`${choice} bg-panel hover:bg-raised`}>
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-raised">
+                  <Globe className="size-6" />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-lg font-extrabold leading-tight">Jouer en ligne</span>
+                  <span className="text-sm text-mute">Parties classées, tournois et amis, avec un compte gratuit</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-mute" />
+              </Link>
             </div>
-          </figure>
+          </div>
         </section>
 
-        <section className={`${card} grid gap-8 p-8 sm:grid-cols-3`} aria-label="Le club en chiffres">
-          {[
-            ['64', 'cases, des possibilités infinies'],
-            ['3', 'cadences pour votre rythme'],
-            ['100 %', 'plaisir de jouer ensemble'],
-          ].map(([n, t]) => (
-            <div key={n}>
-              <p className="text-4xl font-bold text-gold">{n}</p>
-              <p className="mt-1 text-sm text-lilac-muted">{t}</p>
+        <section className="grid items-center gap-8 border-t border-line py-12 lg:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">Chaque coup reçoit une note</h2>
+            <p className="mt-3 text-base text-mute">
+              Vous voyez tout de suite quels coups étaient bons et lesquels vous ont coûté une pièce. Contre {coach.name} la note arrive pendant la partie ; en ligne, elle
+              arrive à la fin pour que personne ne soit aidé.
+            </p>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+            {RATINGS.map((r) => (
+              <li key={r} className="flex items-center gap-2.5 font-medium">
+                <MoveBadge rating={r} className="size-7" />
+                {ratingLabel[r]}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="grid items-center gap-8 border-t border-line py-12 lg:grid-cols-2">
+          <div className="flex items-end gap-3 lg:order-last">
+            <img src={coach.avatar} alt="" className="size-16 shrink-0 rounded-full object-cover" />
+            <div className="grid justify-items-start gap-2">
+              <p className="rounded-lg bg-raised/60 px-3 py-2 text-sm text-mute">Un seul coup gardait l’avantage dans cette position et c’est celui que tu as joué.</p>
+              <p className="rounded-xl rounded-bl-none bg-raised px-4 py-3 text-base font-medium">Tu viens de laisser une pièce en prise, je n’ai plus qu’à me servir.</p>
+            </div>
+          </div>
+          <div>
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">Un adversaire qui vous dit ce qu’il pense</h2>
+            <p className="mt-3 text-base text-mute">
+              {coach.name} joue contre vous et réagit à vos coups, les bons comme les mauvais. En revenant sur un coup de la partie, vous retrouvez ce qu’il en avait dit.
+            </p>
+          </div>
+        </section>
+
+        <section className="grid gap-8 border-t border-line py-12 sm:grid-cols-3">
+          {more.map(({ icon: Icon, title, text }) => (
+            <div key={title}>
+              <Icon className="size-6 text-accent" />
+              <h2 className="mt-3 text-lg font-extrabold tracking-tight">{title}</h2>
+              <p className="mt-1.5 text-mute">{text}</p>
             </div>
           ))}
         </section>
 
-        <section className="py-20">
-          <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Tout pour aimer votre prochaine partie.</h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map((f, i) => (
-              <article key={f.title} className={`${card} p-8`}>
-                <p className="text-sm font-bold text-gold">{String(i + 1).padStart(2, '0')}</p>
-                <h3 className="mt-5 text-2xl font-bold">{f.title}</h3>
-                <p className="mt-5 leading-relaxed text-lilac-muted">{f.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="mb-20 rounded-2xl bg-plum-raised p-8 sm:p-12">
-          <h2 className="text-4xl font-bold tracking-tight">Votre place au club vous attend.</h2>
-          <p className="mt-5 text-lg text-lilac-muted">Pas besoin d’être grand maître pour faire de belles parties.</p>
-          <Link to="/inscription" className={`${btn('primary', 'lg')} mt-8`}>
-            Rejoindre 64 gratuitement
+        <section className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-10">
+          <p className="text-xl font-extrabold tracking-tight">Le compte est gratuit et il n’y a pas de publicité.</p>
+          <Link to="/inscription" className={btn('primary', 'lg')}>
+            Créer un compte
+            <ChevronRight />
           </Link>
         </section>
       </main>
-      <Footer />
     </div>
   )
 }

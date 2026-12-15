@@ -1,110 +1,108 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { AppHeader, Dialog, Footer, btn, type Panel } from './ui'
-import FriendsPanel from './FriendsPanel'
-import { api, useAuth } from '../lib/auth'
-import { tournament } from '../lib/data'
-import { FriendsProvider } from '../services/friends'
+import type { ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { LogIn, LogOut, Medal, Swords, Trophy, User, UserPlus, Users } from 'lucide-react'
+import { Avatar, Logo, btn } from './ui'
+import { useAuth } from '../lib/auth'
+import { FriendsProvider, useFriends } from '../services/friends'
 
-type Props = { children: (open: (p: Panel) => void) => ReactNode }
+const items = [
+  { to: '/jouer', label: 'Jouer', icon: Swords, guest: true },
+  { to: '/classement', label: 'Classement', icon: Trophy },
+  { to: '/tournois', label: 'Tournois', icon: Medal },
+  { to: '/amis', label: 'Amis', icon: Users },
+  { to: '/profil', label: 'Profil', icon: User },
+]
 
-/** Friends are loaded once for every logged-in page (header dialog and lobby). */
-export default function AppShell(props: Props) {
+/** Friends are loaded once for every page of a logged-in user (sidebar count and friends page). */
+export default function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <FriendsProvider>
-      <Shell {...props} />
+      <div className="min-h-dvh md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+        <Sidebar />
+        <main className={wide ? 'min-w-0 max-md:pb-16' : 'mx-auto w-full max-w-3xl px-5 py-8 max-md:pb-24'}>{children}</main>
+      </div>
     </FriendsProvider>
   )
 }
 
-/** Logged-in layout. Tournois, Classement, Profil and Amis open as dialogs, as in the Figma. */
-function Shell({ children }: Props) {
-  const [panel, setPanel] = useState<Panel | null>(null)
-  const [registered, setRegistered] = useState(false)
-  const [leaderboard, setLeaderboard] = useState<{ pseudo: string; elo: number }[]>([])
-  const { user } = useAuth()
-  const close = () => setPanel(null)
-  const stats = user!.stats
-
-  useEffect(() => {
-    if (panel === 'classement') api<typeof leaderboard>('/api/leaderboard').then(setLeaderboard, () => {})
-  }, [panel])
-
+/** Left rail on desktop, bottom bar on phones. A guest only gets "Jouer" and the way to an account. */
+function Sidebar() {
+  const { user, logout } = useAuth()
+  const { incoming } = useFriends()
+  const { pathname } = useLocation()
+  const inGame = pathname === '/partie'
+  const link = 'flex flex-1 items-center gap-2.5 px-4 py-2 font-medium max-md:flex-col max-md:gap-1 max-md:px-1 max-md:py-2.5 max-md:text-[11px] md:flex-none'
   return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader onOpen={setPanel} />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-10 sm:px-8">{children(setPanel)}</main>
-      <Footer />
-
-      <Dialog open={panel === 'tournoi'} onClose={close} title={registered ? 'Vous êtes inscrit !' : tournament.name}>
-        <p>
-          {tournament.when}
-          <br />
-          {tournament.cadence}
-          <br />
-          {tournament.players + (registered ? 1 : 0)} joueurs inscrits
-        </p>
-        <p>Un tournoi amical pour tous les niveaux. Le classement se construit au fil des parties.</p>
-        {registered ? (
-          <button className={btn('primary', 'lg')} onClick={close}>
-            Retour au club
-          </button>
-        ) : (
-          <>
-            <button className={btn('primary', 'lg')} onClick={() => setRegistered(true)}>
-              S’inscrire au tournoi
-            </button>
-            <button className={btn('secondary', 'lg')} onClick={close}>
-              Annuler
-            </button>
-          </>
-        )}
-      </Dialog>
-
-      <Dialog open={panel === 'classement'} onClose={close} title="Le classement du club">
-        <ol className="grid gap-1">
-          {leaderboard.map((p, i) => (
-            <li
-              key={p.pseudo}
-              className={`flex justify-between rounded-lg px-3 py-2 ${p.pseudo === user?.pseudo ? 'bg-plum-raised text-lilac' : ''}`}
-            >
-              <span>
-                <span className="mr-3 tabular-nums text-gold">{i + 1}.</span>
-                {p.pseudo}
+    <nav
+      aria-label="Navigation principale"
+      className="z-10 flex border-line bg-ink max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t md:sticky md:top-0 md:h-dvh md:flex-col md:border-r md:py-4"
+    >
+      <div className="px-4 pb-5 max-md:hidden">
+        <Logo />
+      </div>
+      {items
+        .filter((i) => user || i.guest)
+        .map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            // Leaving a game replaces its entry: going back to /partie would start a new one.
+            replace={inGame}
+            className={({ isActive }) =>
+              `${link} ${
+                isActive || (inGame && to === '/jouer') || (to === '/tournois' && pathname.startsWith('/tournois'))
+                  ? 'text-paper max-md:shadow-[inset_0_2px_0_var(--color-accent)] md:shadow-[inset_2px_0_0_var(--color-accent)]'
+                  : 'text-mute hover:text-paper'
+              }`
+            }
+          >
+            <Icon className="size-4 shrink-0" />
+            <span>{label}</span>
+            {to === '/amis' && incoming.length > 0 && (
+              <span className="ml-auto text-xs text-accent max-md:hidden" aria-label={`${incoming.length} demandes en attente`}>
+                {incoming.length}
               </span>
-              <span className="tabular-nums">{p.elo.toLocaleString('fr-FR')}</span>
-            </li>
-          ))}
-        </ol>
-        <button className={btn('primary', 'lg')} onClick={close}>
-          Retour au club
-        </button>
-      </Dialog>
-
-      <Dialog open={panel === 'profil'} onClose={close} title="Votre progression">
-        <p>
-          {user?.pseudo} · ELO {user?.elo.toLocaleString('fr-FR')}
-        </p>
-        <p>
-          {stats.games} parties · {stats.wins} victoires · {stats.draws} nulles · {stats.losses} défaites
-          <br />
-          {stats.games ? Math.round((stats.wins / stats.games) * 100) : 0} % de victoires
-        </p>
-        <p>Votre meilleur classement : {stats.best.toLocaleString('fr-FR')}</p>
-        <Link to="/profil" className={btn('primary', 'lg')} onClick={close}>
-          Modifier mon profil
-        </Link>
-        <button className={btn('secondary', 'lg')} onClick={close}>
-          Retour au club
-        </button>
-      </Dialog>
-
-      <Dialog open={panel === 'amis'} onClose={close} title="Vos amis, à un coup près.">
-        <FriendsPanel />
-        <button className={btn('primary', 'lg')} onClick={close}>
-          Retour au club
-        </button>
-      </Dialog>
-    </div>
+            )}
+          </NavLink>
+        ))}
+      {!user && (
+        <>
+          <Link to="/connexion" className={`${link} text-mute hover:text-paper md:hidden`}>
+            <LogIn className="size-4 shrink-0" />
+            <span>Se connecter</span>
+          </Link>
+          <Link to="/inscription" className={`${link} text-accent md:hidden`}>
+            <UserPlus className="size-4 shrink-0" />
+            <span>Créer un compte</span>
+          </Link>
+        </>
+      )}
+      <div className="mt-auto px-4 max-md:hidden">
+        {user ? (
+          <div className="flex items-center gap-2.5">
+            <Avatar name={user.pseudo} src={user.avatar} size="sm" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate font-semibold">{user.pseudo}</p>
+              <p className="text-xs text-mute">{user.elo.toLocaleString('fr-FR')}</p>
+            </div>
+            <button onClick={logout} aria-label="Se déconnecter" title="Se déconnecter" className="grid size-8 place-items-center rounded text-mute hover:bg-raised hover:text-paper">
+              <LogOut className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            <p className="text-xs text-mute">Un compte donne accès aux parties classées, aux tournois et aux amis.</p>
+            <Link to="/inscription" className={btn('primary')}>
+              <UserPlus />
+              Créer un compte
+            </Link>
+            <Link to="/connexion" className={btn('secondary')}>
+              <LogIn />
+              Se connecter
+            </Link>
+          </div>
+        )}
+      </div>
+    </nav>
   )
 }

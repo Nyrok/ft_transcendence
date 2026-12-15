@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from 'react'
+import { Check, Clock, Inbox, UserPlus, Users, X } from 'lucide-react'
 import { Avatar, Field, btn } from './ui'
 import { rules, useAuth } from '../lib/auth'
 import { statusLabel, useFriends, type FriendStatus } from '../services/friends'
 
-const dot: Record<FriendStatus, string> = { online: 'bg-emerald-400', playing: 'bg-gold', offline: 'bg-lilac-dim' }
+const dot: Record<FriendStatus, string> = { online: 'bg-ok', playing: 'bg-accent', offline: 'bg-mute/50' }
 
 export function StatusDot({ status }: { status: FriendStatus }) {
   return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-full ${dot[status]}`} />
 }
 
-const row = 'flex items-center gap-3 rounded-xl bg-plum-deep/60 p-3'
-const small = 'h-9 rounded-lg px-3 text-xs font-semibold transition disabled:opacity-50'
+const row = 'flex items-center gap-3 border-b border-line py-2.5'
+const heading = 'mt-7 flex items-center gap-1.5 border-b border-line pb-2 text-xs font-medium text-mute [&_svg]:size-3.5'
 
-/** Content of the Amis dialog: add a friend, answer requests, see who is online. */
+/** Content of the friends page: add a friend, answer requests, see who is online. */
 export default function FriendsPanel() {
   const { user } = useAuth()
   const { friends, incoming, outgoing, request, accept, remove } = useFriends()
@@ -48,45 +49,35 @@ export default function FriendsPanel() {
 
   return (
     <>
-      <form onSubmit={add} noValidate className="grid gap-2">
-        <Field
-          label="Ajouter un ami"
-          name="friend"
-          placeholder="Son pseudo"
-          autoComplete="off"
-          value={pseudo}
-          onChange={(e) => setPseudo(e.target.value)}
-          error={error}
-          hint={notice}
-        />
-        <button className={btn('secondary')} disabled={busy || !pseudo.trim()}>
-          Envoyer la demande
+      <form onSubmit={add} noValidate className="mt-5 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Field label="Ajouter un ami" name="friend" placeholder="Son pseudo" autoComplete="off" value={pseudo} onChange={(e) => setPseudo(e.target.value)} error={error} hint={notice} />
+        </div>
+        <button className={`${btn('primary')} mt-[1.6rem] h-10`} disabled={busy || !pseudo.trim()}>
+          <UserPlus />
+          Envoyer
         </button>
       </form>
 
       {incoming.length > 0 && (
         <section aria-labelledby="friends-incoming">
-          <h3 id="friends-incoming" className="mb-2 text-sm font-semibold text-lilac">
+          <h2 id="friends-incoming" className={heading}>
+            <Inbox />
             Demandes reçues
-          </h3>
-          <ul className="grid gap-2">
+          </h2>
+          <ul>
             {incoming.map((r) => (
               <li key={r.pseudo} className={row}>
                 <Avatar name={r.pseudo} src={r.avatar} size="sm" />
-                <span className="flex-1">
-                  <span className="block font-semibold text-lilac">{r.pseudo}</span>
-                  <span className="text-xs">{r.elo.toLocaleString('fr-FR')}</span>
+                <span className="flex-1 truncate font-medium">
+                  {r.pseudo} <span className="ml-1 text-xs font-normal text-mute">{r.elo.toLocaleString('fr-FR')}</span>
                 </span>
-                <button className={`${small} bg-gold text-plum`} disabled={busy} onClick={() => run(() => accept(r.pseudo))}>
+                <button className={btn('primary')} disabled={busy} onClick={() => run(() => accept(r.pseudo))}>
+                  <Check />
                   Accepter
                 </button>
-                <button
-                  className={`${small} bg-plum-raised text-lilac`}
-                  disabled={busy}
-                  onClick={() => run(() => remove(r.pseudo))}
-                  aria-label={`Refuser la demande de ${r.pseudo}`}
-                >
-                  Refuser
+                <button className={btn('ghost')} disabled={busy} onClick={() => run(() => remove(r.pseudo))} aria-label={`Refuser la demande de ${r.pseudo}`} title="Refuser">
+                  <X />
                 </button>
               </li>
             ))}
@@ -95,50 +86,44 @@ export default function FriendsPanel() {
       )}
 
       <section aria-labelledby="friends-list">
-        <h3 id="friends-list" className="mb-2 text-sm font-semibold text-lilac">
-          Vos amis ({friends.length})
-        </h3>
-        <ul className="grid max-h-72 gap-2 overflow-y-auto">
+        <h2 id="friends-list" className={heading}>
+          <Users />
+          Vos amis · {friends.length}
+        </h2>
+        <ul>
           {friends.map((f) => (
             <li key={f.pseudo} className={row}>
               <Avatar name={f.pseudo} src={f.avatar} size="sm" />
-              <span className="flex-1">
-                <span className="block font-semibold text-lilac">{f.pseudo}</span>
-                <span className="flex items-center gap-1.5 text-xs">
-                  <StatusDot status={f.status} />
-                  {f.elo.toLocaleString('fr-FR')} · {statusLabel[f.status]}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">
+                  {f.pseudo} <span className="ml-1 text-xs font-normal text-mute">{f.elo.toLocaleString('fr-FR')}</span>
                 </span>
               </span>
-              <button
-                className={`${small} text-lilac-muted hover:bg-plum-raised hover:text-lilac`}
-                disabled={busy}
-                onClick={() => run(() => remove(f.pseudo), `${f.pseudo} a été retiré de vos amis.`)}
-                aria-label={`Retirer ${f.pseudo} de vos amis`}
-              >
-                Retirer
+              <span className="flex items-center gap-1.5 text-xs text-mute">
+                <StatusDot status={f.status} />
+                {statusLabel[f.status]}
+              </span>
+              <button className={btn('ghost')} disabled={busy} onClick={() => run(() => remove(f.pseudo), `${f.pseudo} a été retiré de vos amis.`)} aria-label={`Retirer ${f.pseudo} de vos amis`} title="Retirer">
+                <X />
               </button>
             </li>
           ))}
-          {friends.length === 0 && <li className="text-sm">Pas encore d’amis. Ajoutez un joueur avec son pseudo.</li>}
+          {friends.length === 0 && <li className="py-3 text-mute">Vous n’avez pas encore d’ami.</li>}
         </ul>
       </section>
 
       {outgoing.length > 0 && (
         <section aria-labelledby="friends-outgoing">
-          <h3 id="friends-outgoing" className="mb-2 text-sm font-semibold text-lilac">
+          <h2 id="friends-outgoing" className={heading}>
+            <Clock />
             En attente de réponse
-          </h3>
-          <ul className="grid gap-2">
+          </h2>
+          <ul>
             {outgoing.map((r) => (
               <li key={r.pseudo} className={row}>
                 <Avatar name={r.pseudo} src={r.avatar} size="sm" />
-                <span className="flex-1 font-semibold text-lilac">{r.pseudo}</span>
-                <button
-                  className={`${small} text-lilac-muted hover:bg-plum-raised hover:text-lilac`}
-                  disabled={busy}
-                  onClick={() => run(() => remove(r.pseudo))}
-                  aria-label={`Annuler la demande envoyée à ${r.pseudo}`}
-                >
+                <span className="flex-1 truncate font-medium">{r.pseudo}</span>
+                <button className={btn('ghost')} disabled={busy} onClick={() => run(() => remove(r.pseudo))} aria-label={`Annuler la demande envoyée à ${r.pseudo}`}>
                   Annuler
                 </button>
               </li>

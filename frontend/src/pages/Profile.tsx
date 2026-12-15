@@ -1,7 +1,9 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import AppShell from '../components/AppShell'
-import { Avatar, Field, btn, card, eyebrow } from '../components/ui'
+import { History, ImageUp, KeyRound, LogOut, Save, Trash2 } from 'lucide-react'
+import { Avatar, Field, PageTitle, Status, btn } from '../components/ui'
 import { rules, useAuth, type User } from '../lib/auth'
+import { cadenceLabel, resultLabel } from '../lib/data'
 import { AVATAR_TYPES, avatarError, changePassword, removeAvatar, updateProfile, uploadAvatar } from '../services/profile'
 
 /** Runs a profile action: pending flag, server error, success message, and the updated user. */
@@ -29,28 +31,14 @@ function useAction() {
   return { pending, error, done, setError, run }
 }
 
-function Status({ error, done }: { error: string; done: string }) {
-  if (error)
-    return (
-      <p role="alert" className="rounded-xl bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
-        {error}
-      </p>
-    )
-  return done ? (
-    <p role="status" className="rounded-xl bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-      {done}
-    </p>
-  ) : null
-}
-
 function Section({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <section className={`${card} grid content-start gap-5 p-6 sm:p-8`}>
+    <section className="grid gap-4 border-b border-line py-6 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">
       <div>
-        <h2 className="text-2xl font-bold">{title}</h2>
-        <p className="mt-2 text-sm text-lilac-muted">{text}</p>
+        <h2 className="font-semibold">{title}</h2>
+        <p className="mt-1 text-xs text-mute">{text}</p>
       </div>
-      {children}
+      <div className="grid content-start gap-3">{children}</div>
     </section>
   )
 }
@@ -69,17 +57,19 @@ function AvatarSection({ user }: { user: User }) {
   }
 
   return (
-    <Section title="Avatar" text="PNG, JPEG ou WebP, 2 Mo maximum. Sans image, votre initiale vous représente.">
-      <div className="flex items-center gap-5">
+    <Section title="Avatar" text="Image PNG, JPEG ou WebP de 2 Mo au maximum. Sans image, un personnage vous est attribué.">
+      <div className="flex items-center gap-4">
         <Avatar name={user.pseudo} src={user.avatar} size="lg" />
-        <div className="grid flex-1 gap-2">
+        <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept={AVATAR_TYPES.join(',')} onChange={pick} className="sr-only" id="avatar-file" />
           <button className={btn('secondary')} disabled={pending} onClick={() => input.current?.click()}>
+            <ImageUp />
             {user.avatar ? 'Changer d’image' : 'Choisir une image'}
           </button>
           {user.avatar && (
             <button className={btn('ghost')} disabled={pending} onClick={() => run(removeAvatar, 'Avatar par défaut rétabli.')}>
-              Revenir à l’avatar par défaut
+              <Trash2 />
+              Retirer l’image
             </button>
           )}
         </div>
@@ -112,11 +102,12 @@ function InfoSection({ user }: { user: User }) {
 
   return (
     <Section title="Informations" text="Votre pseudo est visible par les autres joueurs. Votre email reste privé.">
-      <form onSubmit={submit} noValidate className="grid gap-4">
+      <form onSubmit={submit} noValidate className="grid gap-2">
         <Field label="Pseudo" autoComplete="username" hint="3 à 20 caractères : lettres, chiffres ou _" {...bind('pseudo')} />
         <Field label="Adresse email" type="email" autoComplete="email" {...bind('email')} />
         <Status error={error} done={done} />
-        <button type="submit" className={btn('primary')} disabled={pending || unchanged}>
+        <button type="submit" className={`${btn('primary')} justify-self-start`} disabled={pending || unchanged}>
+          <Save />
           Enregistrer
         </button>
       </form>
@@ -155,14 +146,15 @@ function PasswordSection({ user }: { user: User }) {
 
   return (
     <Section title="Mot de passe" text="Changer de mot de passe déconnecte vos autres appareils.">
-      <form onSubmit={submit} noValidate className="grid gap-4">
+      <form onSubmit={submit} noValidate className="grid gap-2">
         {/* Lets password managers tie the new password to the account. */}
         <input type="text" name="username" autoComplete="username" value={user.pseudo} readOnly hidden />
         <Field label="Mot de passe actuel" autoComplete="current-password" {...bind('current')} />
         <Field label="Nouveau mot de passe" autoComplete="new-password" hint="8 caractères minimum, dont 1 chiffre" {...bind('password')} />
         <Field label="Confirmer le nouveau mot de passe" autoComplete="new-password" {...bind('confirm')} />
         <Status error={error} done={done} />
-        <button type="submit" className={btn('primary')} disabled={pending}>
+        <button type="submit" className={`${btn('primary')} justify-self-start`} disabled={pending}>
+          <KeyRound />
           Changer le mot de passe
         </button>
       </form>
@@ -170,26 +162,62 @@ function PasswordSection({ user }: { user: User }) {
   )
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+
 export default function Profile() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const { stats, history } = user!
+  const figures = [
+    [user!.elo.toLocaleString('fr-FR'), 'ELO'],
+    [stats.best.toLocaleString('fr-FR'), 'Meilleur ELO'],
+    [stats.games, 'Parties'],
+    [`${stats.games ? Math.round((stats.wins / stats.games) * 100) : 0} %`, 'Victoires'],
+  ]
   return (
     <AppShell>
-      {() => (
-        <>
-          <p className={eyebrow}>Votre profil</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{user!.pseudo}</h1>
-          <p className="mt-3 text-lilac-muted">
-            ELO {user!.elo.toLocaleString('fr-FR')} · {user!.stats.games} parties jouées
-          </p>
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            <div className="grid content-start gap-6">
-              <AvatarSection user={user!} />
-              <InfoSection user={user!} />
-            </div>
-            <PasswordSection user={user!} />
+      <PageTitle title={user!.pseudo}>
+        {plural(stats.wins, 'victoire')} · {plural(stats.draws, 'nulle')} · {plural(stats.losses, 'défaite')}
+      </PageTitle>
+
+      <dl className="grid grid-cols-2 border-b border-line sm:grid-cols-4">
+        {figures.map(([value, label]) => (
+          <div key={label} className="py-5">
+            <dd className="text-4xl font-extrabold leading-none tracking-tight">{value}</dd>
+            <dt className="mt-1.5 text-xs text-mute">{label}</dt>
           </div>
-        </>
-      )}
+        ))}
+      </dl>
+
+      <section aria-labelledby="history" className="border-b border-line py-6">
+        <h2 id="history" className="flex items-center gap-2 font-semibold">
+          <History className="size-4 text-mute" />
+          Dernières parties
+        </h2>
+        <ul className="mt-2">
+          {history.map((h) => (
+            <li key={h.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
+              <span className={`w-16 font-medium ${h.result === 'win' ? 'text-ok' : h.result === 'loss' ? 'text-danger' : 'text-mute'}`}>{resultLabel[h.result]}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {h.opponent} <span className="text-mute">· {cadenceLabel(h.cadence)}</span>
+              </span>
+              <span className="text-xs text-mute max-sm:hidden">
+                {new Date(h.date.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+              </span>
+              <span className="w-10 text-right font-semibold">{h.delta > 0 ? `+${h.delta}` : h.delta}</span>
+            </li>
+          ))}
+          {history.length === 0 && <li className="text-mute">Vous n’avez pas encore joué de partie classée.</li>}
+        </ul>
+      </section>
+
+      <AvatarSection user={user!} />
+      <InfoSection user={user!} />
+      <PasswordSection user={user!} />
+
+      <button className={`${btn('secondary')} mt-6`} onClick={logout}>
+        <LogOut />
+        Se déconnecter
+      </button>
     </AppShell>
   )
 }
