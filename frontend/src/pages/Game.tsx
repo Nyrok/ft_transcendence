@@ -184,7 +184,7 @@ export default function Game() {
         else if (m.t === 'chat') setChat((c) => [...c, line(m)])
         else if (m.t === 'presence') setOpponentOnline(m.online)
         else if (m.t === 'end') {
-          const elo = `${m.delta > 0 ? '+' : ''}${m.delta} ELO, nouveau classement ${m.elo.toLocaleString('fr-FR')}`
+          const elo = `${m.delta > 0 ? '+' : ''}${m.delta} ELO, nouveau classement ${m.elo}`
           const title = m.result === 'win' ? 'Victoire' : m.result === 'draw' ? 'Nulle' : 'Défaite'
           finish({ result: m.result, title, text: `${reasonLabel[m.reason] ?? m.reason} · ${elo}` })
           refresh()

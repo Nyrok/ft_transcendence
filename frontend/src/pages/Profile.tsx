@@ -168,8 +168,8 @@ export default function Profile() {
   const { user, logout } = useAuth()
   const { stats, history } = user!
   const figures = [
-    [user!.elo.toLocaleString('fr-FR'), 'ELO'],
-    [stats.best.toLocaleString('fr-FR'), 'Meilleur ELO'],
+    [user!.elo, 'ELO'],
+    [stats.best, 'Meilleur ELO'],
     [stats.games, 'Parties'],
     [`${stats.games ? Math.round((stats.wins / stats.games) * 100) : 0} %`, 'Victoires'],
   ]
