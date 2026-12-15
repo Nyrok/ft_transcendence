@@ -35,7 +35,7 @@ export default function Leaderboard() {
 
   return (
     <AppShell>
-      <PageTitle title="Classement">Les vingt meilleurs joueurs, classés d’après leurs parties en ligne.</PageTitle>
+      <PageTitle title="Classement" />
 
       <ol className="mt-6 grid grid-cols-3 items-end gap-2">
         {podium.map((i) => {

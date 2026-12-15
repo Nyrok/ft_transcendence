@@ -54,7 +54,6 @@ export default function Auth({ mode }: { mode: 'login' | 'signup' }) {
       <main className="mx-auto w-full max-w-sm flex-1 px-5 py-12">
         <form onSubmit={submit} noValidate>
           <h1 className="text-3xl font-extrabold leading-none tracking-tight">{signup ? 'Créer un compte' : 'Connexion'}</h1>
-          <p className="mt-2 text-mute">{signup ? 'Il suffit d’un pseudo, d’un email et d’un mot de passe.' : 'Entrez votre pseudo ou votre email, puis votre mot de passe.'}</p>
 
           <div className="mt-7 grid gap-2">
             <Field label={signup ? 'Pseudo' : 'Pseudo ou email'} autoComplete="username" autoFocus {...bind('pseudo')} />

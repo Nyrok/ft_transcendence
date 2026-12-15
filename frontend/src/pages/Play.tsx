@@ -76,7 +76,6 @@ export default function Play() {
                     {mode === 'ia' ? <PlayIcon /> : <Search />}
                     {mode === 'ia' ? 'Jouer' : 'Chercher un adversaire'}
                   </button>
-                  <p className="text-xs text-mute">{mode === 'ia' ? 'Cette partie n’est pas classée.' : 'Cette partie est classée : votre ELO change selon le résultat.'}</p>
                 </>
               )}
             </div>

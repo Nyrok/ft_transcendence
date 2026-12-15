@@ -284,8 +284,9 @@ export default function Game() {
     input.value = ''
   }
 
+  // Once the game is over the result is in the summary tab, not repeated here.
   const status = end
-    ? `${end.title} · ${end.text}`
+    ? ''
     : spectator
       ? `Trait aux ${game.turn() === 'w' ? 'Blancs' : 'Noirs'}`
       : online && !players

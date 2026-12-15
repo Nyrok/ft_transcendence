@@ -67,7 +67,7 @@ export function Tournaments() {
 
   return (
     <AppShell>
-      <PageTitle title="Tournois">Élimination directe à 4 ou 8 joueurs. Un tournoi démarre dès qu’il est complet.</PageTitle>
+      <PageTitle title="Tournois" />
 
       <ul>
         {list?.map((t) => (

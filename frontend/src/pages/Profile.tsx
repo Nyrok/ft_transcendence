@@ -31,12 +31,12 @@ function useAction() {
   return { pending, error, done, setError, run }
 }
 
-function Section({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
     <section className="grid gap-4 border-b border-line py-6 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">
       <div>
         <h2 className="font-semibold">{title}</h2>
-        <p className="mt-1 text-xs text-mute">{text}</p>
+        {text && <p className="mt-1 text-xs text-mute">{text}</p>}
       </div>
       <div className="grid content-start gap-3">{children}</div>
     </section>
@@ -101,7 +101,7 @@ function InfoSection({ user }: { user: User }) {
   })
 
   return (
-    <Section title="Informations" text="Votre pseudo est visible par les autres joueurs. Votre email reste privé.">
+    <Section title="Informations">
       <form onSubmit={submit} noValidate className="grid gap-2">
         <Field label="Pseudo" autoComplete="username" hint="3 à 20 caractères : lettres, chiffres ou _" {...bind('pseudo')} />
         <Field label="Adresse email" type="email" autoComplete="email" {...bind('email')} />
