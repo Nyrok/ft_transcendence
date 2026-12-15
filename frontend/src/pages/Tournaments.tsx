@@ -90,7 +90,7 @@ export function Tournaments() {
             </Link>
           </li>
         ))}
-        {list?.length === 0 && <li className="border-b border-line py-5 text-mute">Aucun tournoi pour l’instant, créez le premier ci-dessous.</li>}
+        {list?.length === 0 && <li className="border-b border-line py-5 text-mute">Aucun tournoi pour l’instant.</li>}
       </ul>
 
       <form onSubmit={create} noValidate className="mt-8 grid gap-3 sm:max-w-md">
@@ -159,7 +159,7 @@ export function Tournament() {
   if (t === null)
     return (
       <AppShell>
-        <PageTitle title="Tournoi introuvable">Il a peut-être été supprimé parce que plus personne n’y était inscrit.</PageTitle>
+        <PageTitle title="Tournoi introuvable" />
         <Link to="/tournois" className={`${btn('secondary')} mt-5`}>
           Voir les tournois
         </Link>
@@ -172,7 +172,7 @@ export function Tournament() {
 
   return (
     <AppShell>
-      <PageTitle title={t.name}>Créé par {t.creator}</PageTitle>
+      <PageTitle title={t.name} />
       <div className="border-b border-line pb-4 pt-3">
         <Facts t={t} players={t.players.length} />
       </div>
@@ -188,9 +188,7 @@ export function Tournament() {
 
       {t.status === 'open' ? (
         <>
-          <p className="mt-5 text-mute">
-            {missing > 1 ? `Il manque ${missing} joueurs` : 'Il manque 1 joueur'} pour que le tournoi démarre. Le tirage des matchs se fait à ce moment-là.
-          </p>
+          <p className="mt-5 text-mute">{missing > 1 ? `Il manque ${missing} joueurs.` : 'Il manque 1 joueur.'}</p>
           <ul className="mt-3">
             {t.players.map((p) => (
               <li key={p.pseudo} className="flex items-center gap-3 border-b border-line py-2.5">
@@ -231,7 +229,6 @@ export function Tournament() {
           ))}
         </div>
       )}
-      {t.status === 'running' && <p className="mt-4 text-xs text-mute">Un match nul ne qualifie personne, il est rejoué. Les matchs comptent pour le classement ELO.</p>}
     </AppShell>
   )
 }

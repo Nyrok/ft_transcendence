@@ -57,7 +57,7 @@ function AvatarSection({ user }: { user: User }) {
   }
 
   return (
-    <Section title="Avatar" text="Image PNG, JPEG ou WebP de 2 Mo au maximum. Sans image, un personnage vous est attribué.">
+    <Section title="Avatar" text="PNG, JPEG ou WebP, 2 Mo max.">
       <div className="flex items-center gap-4">
         <Avatar name={user.pseudo} src={user.avatar} size="lg" />
         <div className="flex flex-wrap gap-2">
@@ -145,7 +145,7 @@ function PasswordSection({ user }: { user: User }) {
   })
 
   return (
-    <Section title="Mot de passe" text="Changer de mot de passe déconnecte vos autres appareils.">
+    <Section title="Mot de passe">
       <form onSubmit={submit} noValidate className="grid gap-2">
         {/* Lets password managers tie the new password to the account. */}
         <input type="text" name="username" autoComplete="username" value={user.pseudo} readOnly hidden />

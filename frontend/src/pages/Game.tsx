@@ -389,7 +389,7 @@ export default function Game() {
                   {history.length === 0 && (
                     <li className="flex items-center gap-2 text-mute">
                       {searching && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />}
-                      {searching ? (match ? 'En attente de votre adversaire, la partie démarre dès qu’il arrive.' : `Recherche d’un adversaire en ${cadence.name}…`) : 'Aucun coup pour l’instant.'}
+                      {searching ? (match ? 'En attente de votre adversaire…' : `Recherche d’un adversaire en ${cadence.name}…`) : 'Aucun coup pour l’instant.'}
                     </li>
                   )}
                 </ol>

@@ -57,7 +57,7 @@ export default function Play() {
               <Segmented label="Cadence" value={cadenceId} onChange={setCadence} options={cadences.map((c) => ({ id: c.id, label: `${c.minutes} min${c.inc ? ` + ${c.inc} s` : ''}`, sub: c.name, icon: CADENCE_ICON[c.id] }))} />
               {mode === 'online' && !user ? (
                 <>
-                  <p className="text-mute">Les parties en ligne sont classées, il faut un compte pour en jouer une.</p>
+                  <p className="text-mute">Il faut un compte pour jouer en ligne.</p>
                   <Link to="/inscription" className={btn('primary', 'lg')}>
                     <UserPlus />
                     Créer un compte
