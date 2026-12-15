@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { LogIn, LogOut, Medal, Swords, Trophy, User, UserPlus, Users } from 'lucide-react'
-import { Avatar, Logo, btn } from './ui'
+import { Avatar, Elo, Logo, btn } from './ui'
 import { useAuth } from '../lib/auth'
 import { FriendsProvider, useFriends } from '../services/friends'
 
@@ -83,7 +83,7 @@ function Sidebar() {
             <Avatar name={user.pseudo} src={user.avatar} size="sm" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-semibold">{user.pseudo}</p>
-              <p className="text-xs text-mute">{user.elo.toLocaleString('fr-FR')}</p>
+              <Elo value={user.elo} className="text-xs" />
             </div>
             <button onClick={logout} aria-label="Se déconnecter" title="Se déconnecter" className="grid size-8 place-items-center rounded text-mute hover:bg-raised hover:text-paper">
               <LogOut className="size-4" />

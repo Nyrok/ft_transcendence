@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Check, Clock, Inbox, UserPlus, Users, X } from 'lucide-react'
-import { Avatar, Field, btn } from './ui'
+import { Avatar, Elo, Field, btn } from './ui'
 import { rules, useAuth } from '../lib/auth'
 import { statusLabel, useFriends, type FriendStatus } from '../services/friends'
 
@@ -70,7 +70,7 @@ export default function FriendsPanel() {
               <li key={r.pseudo} className={row}>
                 <Avatar name={r.pseudo} src={r.avatar} size="sm" />
                 <span className="flex-1 truncate font-medium">
-                  {r.pseudo} <span className="ml-1 text-xs font-normal text-mute">{r.elo.toLocaleString('fr-FR')}</span>
+                  {r.pseudo} <Elo value={r.elo} className="ml-1.5 text-xs" />
                 </span>
                 <button className={btn('primary')} disabled={busy} onClick={() => run(() => accept(r.pseudo))}>
                   <Check />
@@ -96,7 +96,7 @@ export default function FriendsPanel() {
               <Avatar name={f.pseudo} src={f.avatar} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">
-                  {f.pseudo} <span className="ml-1 text-xs font-normal text-mute">{f.elo.toLocaleString('fr-FR')}</span>
+                  {f.pseudo} <Elo value={f.elo} className="ml-1.5 text-xs" />
                 </span>
               </span>
               <span className="flex items-center gap-1.5 text-xs text-mute">

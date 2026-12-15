@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronRight, Crown, Flame, LogOut, Play, Plus, Timer, Trophy, UserPlus, Users, Zap } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import { Segmented } from '../components/Table'
-import { Avatar, Field, PageTitle, Status, btn } from '../components/ui'
+import { Avatar, Elo, Field, PageTitle, Status, btn } from '../components/ui'
 import { api } from '../lib/auth'
 import { cadenceLabel, cadences } from '../lib/data'
 
@@ -194,7 +194,7 @@ export function Tournament() {
               <li key={p.pseudo} className="flex items-center gap-3 border-b border-line py-2.5">
                 <Avatar name={p.pseudo} src={p.avatar} size="sm" />
                 <span className="flex-1 truncate font-medium">{p.pseudo}</span>
-                <span className="text-xs text-mute">{p.elo.toLocaleString('fr-FR')}</span>
+                <Elo value={p.elo} className="text-xs" />
               </li>
             ))}
           </ul>

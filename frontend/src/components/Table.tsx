@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Avatar } from './ui'
+import { Avatar, Elo } from './ui'
 
 /** The playing screen: board in the middle, a full-height panel on the right. */
 export function Table({ board, panel }: { board: ReactNode; panel: ReactNode }) {
@@ -42,7 +42,7 @@ export function Seat({ name, elo, avatar, says, clock, running = false, low = fa
     <div className="flex min-h-11 items-center gap-2 py-1">
       {avatar !== undefined && <Avatar name={name} src={avatar} size="sm" />}
       <span className="shrink-0 truncate font-semibold">{name}</span>
-      {elo != null && <span className="text-xs text-mute">{elo.toLocaleString('fr-FR')}</span>}
+      {elo != null && <Elo value={elo} className="text-xs" />}
       {says && (
         // Speech bubble, tail pointing back at the speaker.
         <p className="relative ml-2 min-w-0 rounded-lg bg-raised px-2.5 py-1.5 text-xs font-medium leading-snug before:absolute before:-left-1.5 before:top-1/2 before:-translate-y-1/2 before:border-y-[5px] before:border-r-[6px] before:border-y-transparent before:border-r-raised">
