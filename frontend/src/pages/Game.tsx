@@ -292,7 +292,7 @@ export default function Game() {
     : spectator
       ? `Trait aux ${game.turn() === 'w' ? 'Blancs' : 'Noirs'}`
       : online && !players
-        ? (match ? 'En attente de votre adversaire…' : 'Recherche d’un adversaire…')
+        ? '' // already said in the opponent's seat
         : online && !opponentOnline
           ? `${opponent.name} s’est déconnecté, sa pendule tourne`
           : drawOffer === 'in'
@@ -347,8 +347,8 @@ export default function Game() {
             {seatLine(bottom, me)}
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-1 text-xs text-mute">
               <span aria-live="polite" className="flex items-center gap-1.5">
-                {/* Waiting on someone else: an opponent to be found, or their move. */}
-                {!end && (searching || (!spectator && game.turn() !== me)) && <Spinner className="size-3" />}
+                {/* Waiting for the opponent's move. */}
+                {!end && !searching && !spectator && game.turn() !== me && <Spinner className="size-3" />}
                 {status}
               </span>
               <span role="status" className={connected ? '' : 'text-danger'}>
