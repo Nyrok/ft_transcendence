@@ -18,7 +18,14 @@ export const ratingLabel: Record<Rating, string> = {
   blunder: 'Gaffe',
 }
 
-export type Review = { rating: Rating; /** Pawns lost against the best move, capped. */ loss: number; opening?: string }
+export type Review = {
+  rating: Rating
+  /** Pawns lost against the best move, capped. */
+  loss: number
+  /** Position after the move, in centipawns for White. ±MATE when a mate is on the board or one move away. */
+  eval: number
+  opening?: string
+}
 
 const OPENINGS: [string, string][] = [
   ['Une Italienne', 'e4 e5 Nf3 Nc6 Bc4 Bc5'],
@@ -39,7 +46,7 @@ const OPENINGS: [string, string][] = [
 ]
 
 const VAL: Record<PieceSymbol, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
-const MATE = 100_000
+export const MATE = 100_000
 
 // ponytail: the search goes through chess.js internals (_moves, _makeMove, _undoMove, _board).
 // The public moves({ verbose: true }) builds two FENs per move and is ~50x slower, which
@@ -115,18 +122,27 @@ export function scoreMoves(g: Chess): { move: Move; score: number }[] {
 
 /** Classifies the move at index `ply` of a game given as SAN moves. */
 export function classify(sans: string[], ply: number): Review {
+  const { after, ...review } = judge(sans, ply)
+  return { ...review, eval: ply % 2 === 0 ? after : -after }
+}
+
+/** `after` is the position once the move is played, for the side that played it. */
+function judge(sans: string[], ply: number): Omit<Review, 'eval'> & { after: number } {
   const line = sans.slice(0, ply + 1).join(' ')
   const book = OPENINGS.find(([, moves]) => moves.startsWith(line))
-  if (book) return { rating: 'book', loss: 0, opening: book[1] === line ? book[0] : undefined }
-
   const g = new Chess()
   for (const san of sans.slice(0, ply)) g.move(san)
+  if (book) {
+    g.move(sans[ply])
+    return { rating: 'book', loss: 0, after: -evaluate(g), opening: book[1] === line ? book[0] : undefined }
+  }
   const before = evaluate(g)
   const scored = scoreMoves(g)
-  if (scored.length === 1) return { rating: 'forced', loss: 0 }
+  if (scored.length === 1) return { rating: 'forced', loss: 0, after: scored[0].score }
 
   const best = scored[0]
   const played = scored.find((s) => s.move.san === sans[ply])!
+  const after = played.score
   const diff = best.score - played.score
   const loss = Math.min(diff, 900) / 100
 
@@ -138,21 +154,21 @@ export function classify(sans: string[], ply: number): Review {
     const offered = move.piece !== 'p' && move.piece !== 'k' && VAL[move.piece] > (move.captured ? VAL[move.captured] : 0)
     const sacrifice = offered && (cheapest < VAL[move.piece] || (cheapest < MATE && !g.attackers(move.to, move.color).length))
     g.undo()
-    if (sacrifice && played.score > before - 50) return { rating: 'brilliant', loss }
-    if (!move.captured && best.score - scored[1].score >= 150) return { rating: 'great', loss }
-    return { rating: 'best', loss }
+    if (sacrifice && played.score > before - 50) return { rating: 'brilliant', loss, after }
+    if (!move.captured && best.score - scored[1].score >= 150) return { rating: 'great', loss, after }
+    return { rating: 'best', loss, after }
   }
   // Something was there to win and the move simply walked past it.
-  if (best.score - before >= 250 && diff >= 200 && played.score >= before - 100) return { rating: 'miss', loss }
+  if (best.score - before >= 250 && diff >= 200 && played.score >= before - 100) return { rating: 'miss', loss, after }
   const rating = diff <= 35 ? 'excellent' : diff <= 80 ? 'good' : diff <= 150 ? 'inaccuracy' : diff <= 300 ? 'mistake' : 'blunder'
-  return { rating, loss }
+  return { rating, loss, after }
 }
 
 /**
  * "This game was worth N ELO": a joke number from the average loss per move.
  * ponytail: made-up scale, not a performance rating.
  */
-export function estimateElo(reviews: Review[]) {
+export function estimateElo(reviews: Pick<Review, 'rating' | 'loss'>[]) {
   const judged = reviews.filter((r) => r.rating !== 'book' && r.rating !== 'forced')
   if (judged.length < 5) return null // too short to joke about
   const avg = judged.reduce((sum, r) => sum + Math.min(r.loss, 5), 0) / judged.length

@@ -4,12 +4,12 @@ import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'che
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ClipboardList, Flag, Handshake, ListOrdered, LoaderCircle, MessageSquare, RotateCcw, Send, Undo2, X } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import Board from '../components/Board'
-import { Seat as SeatLine, Table, Tabs } from '../components/Table'
+import { EvalBar, Seat as SeatLine, Table, Tabs } from '../components/Table'
 import { Dialog, MoveBadge, btn } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { OPENING_LINE, comment, verdict } from '../lib/commentary'
 import { cadenceLabel, cadences, coach, liveGame, reasonLabel } from '../lib/data'
-import { RATINGS, classify, estimateElo, ratingLabel, type Rating, type Review } from '../lib/review'
+import { MATE, RATINGS, classify, estimateElo, ratingLabel, type Rating, type Review } from '../lib/review'
 
 type Mode = 'online' | 'ia' | 'direct'
 type Tab = 'partie' | 'chat' | 'bilan'
@@ -258,6 +258,8 @@ export default function Game() {
   }, [view, history.length])
   const shownLast = view === null ? last : history[view - 1]
   const ply = view ?? history.length
+  // Evaluation of the position on screen; the last known one while the newest move is being analysed.
+  const shownEval = reviews[Math.min(ply, reviews.length) - 1]?.eval ?? 0
   const goto = (to: number) => setView(to >= history.length ? null : to)
 
   const moveList = useRef<HTMLOListElement>(null)
@@ -328,14 +330,20 @@ export default function Game() {
         board={
           <>
             {seatLine(opponent, them)}
-            <Board
-              game={shown}
-              orientation={me}
-              playable={spectator || end || view !== null || (online && !players) ? null : me}
-              lastMove={shownLast}
-              mark={ply > 0 ? reviews[ply - 1]?.rating : null}
-              onMove={(from, to, promotion) => play({ from, to, promotion })}
-            />
+            <div className="flex gap-1.5">
+              {/* Shown with the move ratings: live against the AI, after the game online. */}
+              {reviewing && <EvalBar cp={shownEval} mate={Math.abs(shownEval) >= MATE ? (shownEval > 0 ? 'w' : 'b') : null} delivered={shown.isCheckmate()} flipped={me === 'b'} />}
+              <div className="min-w-0 flex-1">
+                <Board
+                  game={shown}
+                  orientation={me}
+                  playable={spectator || end || view !== null || (online && !players) ? null : me}
+                  lastMove={shownLast}
+                  mark={ply > 0 ? reviews[ply - 1]?.rating : null}
+                  onMove={(from, to, promotion) => play({ from, to, promotion })}
+                />
+              </div>
+            </div>
             {seatLine(bottom, me)}
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-1 text-xs text-mute">
               <span aria-live="polite" className={end ? 'text-paper' : ''}>

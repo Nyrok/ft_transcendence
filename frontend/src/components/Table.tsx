@@ -13,6 +13,29 @@ export function Table({ board, panel }: { board: ReactNode; panel: ReactNode }) 
   )
 }
 
+/**
+ * Evaluation bar: the white share grows as White gets ahead. `cp` is in centipawns for White,
+ * `mate` is the side that mates, `delivered` when the mate is already on the board. White sits at the bottom unless the board is flipped.
+ */
+export function EvalBar({ cp, mate, delivered = false, flipped = false }: { cp: number; mate?: 'w' | 'b' | null; delivered?: boolean; flipped?: boolean }) {
+  // 50 % at equality, about 75 % with three pawns up, never quite full without a mate.
+  const white = mate ? (mate === 'w' ? 100 : 0) : 50 + 45 * Math.tanh(cp / 400)
+  const ahead = mate ?? (cp >= 0 ? 'w' : 'b')
+  // The search only sees a mate one move ahead, hence M1.
+  const label = mate ? (delivered ? '#' : 'M1') : (Math.abs(cp) / 100).toFixed(1)
+  const whiteDown = !flipped
+  return (
+    <div
+      role="img"
+      aria-label={mate ? `Mat pour les ${mate === 'w' ? 'Blancs' : 'Noirs'}` : `Évaluation : ${cp >= 0 ? '+' : '-'}${label} pour les ${cp >= 0 ? 'Blancs' : 'Noirs'}`}
+      className={`relative flex w-5 shrink-0 overflow-hidden rounded-sm bg-[#3a3a3a] text-[9px] font-bold ${whiteDown ? 'flex-col-reverse' : 'flex-col'}`}
+    >
+      <div className="bg-[#f1efea] transition-[height] duration-500 ease-out motion-reduce:transition-none" style={{ height: `${white}%` }} />
+      <span className={`absolute inset-x-0 text-center ${(ahead === 'w') === whiteDown ? 'bottom-1' : 'top-1'} ${ahead === 'w' ? 'text-ink' : 'text-paper'}`}>{label}</span>
+    </div>
+  )
+}
+
 /** A player's line above or below the board: name, rating, clock, and what they are saying if anything. */
 export function Seat({ name, elo, avatar, says, clock, running = false, low = false }: { name: string; elo?: number | null; /** Picture URL, or null for the default character. Left out: no picture at all. */ avatar?: string | null; says?: string; clock?: string; running?: boolean; low?: boolean }) {
   return (

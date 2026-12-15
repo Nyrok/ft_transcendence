@@ -1,6 +1,6 @@
 // Run with: npm test (node strips the types).
 import { Chess } from 'chess.js'
-import { classify, estimateElo, scoreMoves } from './review.ts'
+import { MATE, classify, estimateElo, scoreMoves } from './review.ts'
 
 function check(name: string, ok: boolean) {
   if (!ok) throw new Error(`FAIL ${name}`)
@@ -25,6 +25,8 @@ const mate = new Chess()
 for (const san of 'f3 e5 g4'.split(' ')) mate.move(san)
 check('mate in one is the top move', scoreMoves(mate)[0].move.san === 'Qh4#')
 
+check('hanging a bishop shows on the evaluation, for White', rate('e4 e5 Nf3 Nc6 Bc4 Nf6 Ba6').eval < -200 && rate('e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 Nc3 Ba3').eval > 200)
+check('a delivered mate is a mate score for the winner', rate('f3 e5 g4 Qh4#').eval === -MATE)
 check('clean game is worth more than a messy one', estimateElo(Array(6).fill({ rating: 'best', loss: 0 }))! > estimateElo(Array(6).fill({ rating: 'blunder', loss: 5 }))!)
 
 const mid = new Chess('r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9')
