@@ -19,7 +19,7 @@ export default function AppShell({ children, wide = false }: { children: ReactNo
     <FriendsProvider>
       <div className="min-h-dvh md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
         <Sidebar />
-        <main className={wide ? 'min-w-0 max-md:pb-16' : 'mx-auto w-full max-w-3xl px-5 py-8 max-md:pb-24'}>{children}</main>
+        <main className={wide ? 'min-w-0 max-md:pb-20' : 'mx-auto w-full max-w-3xl px-5 py-8 max-md:pb-24'}>{children}</main>
       </div>
     </FriendsProvider>
   )

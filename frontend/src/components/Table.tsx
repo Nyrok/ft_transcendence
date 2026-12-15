@@ -1,15 +1,29 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { Signal, SignalHigh, SignalLow, SignalMedium, SignalZero, type LucideIcon } from 'lucide-react'
 import { Avatar, Elo, Spinner } from './ui'
 
 /** The playing screen: board in the middle, a full-height panel on the right. */
-export function Table({ board, panel }: { board: ReactNode; panel: ReactNode }) {
+export function Table({ board, panel, corner }: { board: ReactNode; panel: ReactNode; /** Top-left of the playing area on wide screens. */ corner?: ReactNode }) {
   return (
-    <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div className="relative lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_21rem]">
+      {corner && <div className="absolute left-3 top-3 max-lg:hidden">{corner}</div>}
       {/* The board is as large as the viewport height allows: seats and status take ~9rem. */}
       <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-9rem))] px-3 py-2 lg:self-center">{board}</div>
       <aside className="flex min-h-0 flex-col border-line bg-panel max-lg:border-t lg:border-l">{panel}</aside>
     </div>
+  )
+}
+
+/** Connection quality: signal bars and the round trip to the server in ms. `ping` is null until measured. */
+export function Connection({ ping, offline, className = '' }: { ping: number | null; offline: boolean; className?: string }) {
+  if (offline) ping = null
+  else if (ping === null) return null
+  const Bars = ping === null ? SignalZero : ping < 80 ? Signal : ping < 160 ? SignalHigh : ping < 320 ? SignalMedium : SignalLow
+  return (
+    <span role="status" className={`flex items-center gap-1.5 text-xs font-medium ${ping === null ? 'text-danger' : ping < 320 ? 'text-mute' : 'text-accent'} ${className}`}>
+      {ping === null ? <Spinner className="size-3.5" /> : <Bars className={`size-4 ${ping < 160 ? 'text-ok' : ''}`} />}
+      {ping === null ? 'Reconnexion…' : `${ping} ms`}
+    </span>
   )
 }
 
@@ -45,8 +59,8 @@ export function Seat({ name, elo, avatar, crown, waiting, says, clock, running =
       <span className={`shrink-0 truncate font-semibold ${waiting ? 'text-mute' : ''}`}>{name}</span>
       {elo != null && <Elo value={elo} crown={crown} className="text-xs" />}
       {says && (
-        // Speech bubble, tail pointing back at the speaker.
-        <p className="relative ml-2 min-w-0 rounded-lg bg-raised px-2.5 py-1.5 text-xs font-medium leading-snug before:absolute before:-left-1.5 before:top-1/2 before:-translate-y-1/2 before:border-y-[5px] before:border-r-[6px] before:border-y-transparent before:border-r-raised">
+        // Speech bubble, tail pointing back at the speaker. No room for it on a phone: the panel shows the same line.
+        <p className="relative ml-2 min-w-0 rounded-lg bg-raised max-sm:hidden px-2.5 py-1.5 text-xs font-medium leading-snug before:absolute before:-left-1.5 before:top-1/2 before:-translate-y-1/2 before:border-y-[5px] before:border-r-[6px] before:border-y-transparent before:border-r-raised">
           {says}
         </p>
       )}

@@ -11,7 +11,7 @@ const variants = {
 export type Variant = keyof typeof variants
 
 export const btn = (v: Variant = 'primary', size: 'md' | 'lg' = 'md') =>
-  `inline-flex items-center justify-center gap-2 rounded transition disabled:opacity-40 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 ${
+  `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded transition disabled:opacity-40 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 ${
     size === 'lg' ? 'h-12 px-5 text-base' : 'h-9 px-3.5'
   } ${variants[v]}`
 
@@ -29,7 +29,7 @@ export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2 text-lg font-extrabold leading-none tracking-tight" aria-label="Gotham Check, accueil">
       <img src="/logo.png" alt="" className="h-6 w-auto" />
-      <span className="whitespace-nowrap">Gotham Check</span>
+      <span className="whitespace-nowrap max-[400px]:sr-only">Gotham Check</span>
     </Link>
   )
 }

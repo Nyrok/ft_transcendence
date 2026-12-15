@@ -199,6 +199,7 @@ function move(g: Game, side: Side, m: { from?: unknown; to?: unknown; promotion?
 }
 
 function handle(id: number, m: Record<string, unknown>) {
+  if (m.t === 'ping') return send(id, { t: 'pong' }) // round trip measured by the client
   if (m.t === 'seek') return seek(id, m.cadence, m.match)
   if (m.t === 'cancel') return unqueue(id)
   const g = active.get(id)

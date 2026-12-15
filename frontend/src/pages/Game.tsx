@@ -4,7 +4,7 @@ import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'che
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ClipboardList, Flag, Handshake, ListOrdered, MessageSquare, RotateCcw, Send, Undo2, X } from 'lucide-react'
 import AppShell from '../components/AppShell'
 import Board from '../components/Board'
-import { EvalBar, Seat as SeatLine, Table, Tabs } from '../components/Table'
+import { Connection, EvalBar, Seat as SeatLine, Table, Tabs } from '../components/Table'
 import { Dialog, MoveBadge, Spinner, btn } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { OPENING_LINE, comment, verdict } from '../lib/commentary'
@@ -82,6 +82,23 @@ export default function Game() {
   const [drawOffer, setDrawOffer] = useState<'in' | 'out' | null>(null)
   const [opponentOnline, setOpponentOnline] = useState(true)
   const connected = online ? link === 'open' : browserOnline
+  // Round trip to the server in ms: over the game socket online, over HTTP otherwise.
+  const [ping, setPing] = useState<number | null>(null)
+  const pingSent = useRef(0)
+  useEffect(() => {
+    if (!connected) return setPing(null)
+    function measure() {
+      pingSent.current = performance.now()
+      if (online) return void sendWs({ t: 'ping' })
+      fetch('/api/me', { cache: 'no-store' }).then(
+        () => setPing(Math.round(performance.now() - pingSent.current)),
+        () => setPing(null),
+      )
+    }
+    measure()
+    const timer = setInterval(measure, 5000)
+    return () => clearInterval(timer)
+  }, [connected])
   const them: Color = me === 'w' ? 'b' : 'w'
   const seat = (p: ServerPlayer): Seat => ({ name: p.pseudo, elo: p.elo, avatar: p.pseudo === user?.pseudo ? user.avatar : null })
 
@@ -180,7 +197,8 @@ export default function Game() {
         } else if (m.t === 'error' && !started) {
           // The match is not playable (already decided, or not ours).
           navigate(exit, { replace: true })
-        } else if (m.t === 'draw') setDrawOffer('in')
+        } else if (m.t === 'pong') setPing(Math.round(performance.now() - pingSent.current))
+        else if (m.t === 'draw') setDrawOffer('in')
         else if (m.t === 'chat') setChat((c) => [...c, line(m)])
         else if (m.t === 'presence') setOpponentOnline(m.online)
         else if (m.t === 'end') {
@@ -327,6 +345,7 @@ export default function Game() {
   return (
     <AppShell wide>
       <Table
+        corner={<Connection ping={ping} offline={!connected} />}
         board={
           <>
             {seatLine(opponent, them)}
@@ -351,10 +370,12 @@ export default function Game() {
                 {!end && !searching && !spectator && game.turn() !== me && <Spinner className="size-3" />}
                 {status}
               </span>
-              <span role="status" className={connected ? '' : 'text-danger'}>
-                {cadenceLabel(cadence.id)}
-                {spectator ? ' · démo' : mode === 'ia' ? '' : match ? ' · match de tournoi' : ' · classée'}
-                {!connected && (link === 'connecting' ? ' · connexion…' : ' · connexion perdue, reconnexion…')}
+              <span className="flex items-center gap-3">
+                <Connection ping={ping} offline={!connected} className="lg:hidden" />
+                <span>
+                  {cadenceLabel(cadence.id)}
+                  {spectator ? ' · démo' : mode === 'ia' ? '' : match ? ' · match de tournoi' : ' · classée'}
+                </span>
               </span>
             </div>
             {drawOffer === 'in' && !end && (

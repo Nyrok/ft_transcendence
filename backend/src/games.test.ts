@@ -59,6 +59,8 @@ function client(cookie: string) {
 const ca = client(a.cookie)
 const cb = client(b.cookie)
 await Promise.all([once(ca.ws, 'open'), once(cb.ws, 'open')])
+ca.send({ t: 'ping' })
+await ca.next('pong')
 ca.send({ t: 'seek', cadence: 'blitz' })
 await ca.next('waiting')
 cb.send({ t: 'seek', cadence: 'blitz' })
