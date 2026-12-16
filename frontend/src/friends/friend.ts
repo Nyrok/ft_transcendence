@@ -1,6 +1,5 @@
-export type FriendStatus = 'playing' | 'online' | 'offline'
-export type Person = { pseudo: string; elo: number; avatar: string | null }
-export type Friend = Person & { status: FriendStatus }
-export type FriendList = { friends: Friend[]; incoming: Person[]; outgoing: Person[] }
+import type { Presence } from '../ui/Presence'
 
-export const statusLabel: Record<FriendStatus, string> = { playing: 'En partie', online: 'En ligne', offline: 'Hors ligne' }
+export type Person = { pseudo: string; elo: number; avatar: string | null }
+export type Friend = Person & { status: Presence }
+export type FriendList = { friends: Friend[]; incoming: Person[]; outgoing: Person[] }

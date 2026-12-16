@@ -2,13 +2,12 @@ import { Check, Clock, Inbox, Users, X } from 'lucide-react'
 import { AppShell } from '../layout/AppShell'
 import { PageTitle } from '../layout/PageTitle'
 import { btn } from '../ui/button'
+import { PresenceLabel } from '../ui/Presence'
 import { useAction } from '../ui/useAction'
 import { AddFriendForm } from './AddFriendForm'
-import { statusLabel } from './friend'
 import { FriendSection } from './FriendSection'
 import { useFriends } from './FriendsProvider'
 import { PersonRow } from './PersonRow'
-import { StatusDot } from './StatusDot'
 
 function Friends() {
   const { friends, incoming, outgoing, accept, remove } = useFriends()
@@ -38,10 +37,7 @@ function Friends() {
       <FriendSection icon={Users} title={`Vos amis · ${friends.length}`}>
         {friends.map((friend) => (
           <PersonRow key={friend.pseudo} person={friend}>
-            <span className="flex items-center gap-1.5 text-xs text-mute">
-              <StatusDot status={friend.status} />
-              {statusLabel[friend.status]}
-            </span>
+            <PresenceLabel status={friend.status} />
             <button className={btn('ghost')} disabled={busy} onClick={() => action.run(() => remove(friend.pseudo), `${friend.pseudo} a été retiré de vos amis.`)} aria-label={`Retirer ${friend.pseudo} de vos amis`} title="Retirer">
               <X />
             </button>
