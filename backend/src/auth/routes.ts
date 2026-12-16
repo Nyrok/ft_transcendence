@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { or } from 'drizzle-orm'
+import { and, isNull, or } from 'drizzle-orm'
 import { db, isDuplicate, sameText } from '../db/client.ts'
 import { users } from '../db/schema.ts'
 import { conflict, HttpError } from '../http/errors.ts'
@@ -33,7 +33,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     const [user] = await db
       .select({ id: users.id, password: users.password })
       .from(users)
-      .where(or(sameText(users.pseudo, pseudo), sameText(users.email, pseudo)))
+      .where(and(or(sameText(users.pseudo, pseudo), sameText(users.email, pseudo)), isNull(users.deletedAt)))
     if (!user || !(await checkPassword(password, user.password))) throw new HttpError(401, 'Identifiant ou mot de passe incorrect')
     await openSession(reply, user.id)
     return profile(user.id)

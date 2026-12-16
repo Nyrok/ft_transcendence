@@ -14,6 +14,8 @@ export const users = pgTable(
     bestElo: integer('best_elo').notNull().default(1200),
     avatar: text('avatar'),
     createdAt: utcNow('created_at'),
+    // Set when the account is deleted: the row stays for the opponents' game history.
+    deletedAt: timestamp('deleted_at', { mode: 'string' }),
   },
   (t) => [uniqueIndex('users_pseudo').on(sql`lower(${t.pseudo})`), uniqueIndex('users_email').on(sql`lower(${t.email})`)],
 )

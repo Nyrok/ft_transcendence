@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { check } from '../auth/rules.ts'
 import { db, sameText, type Tx } from '../db/client.ts'
 import { users } from '../db/schema.ts'
@@ -13,7 +13,7 @@ export async function getPlayer(id: number, tx: Tx = db): Promise<Player> {
 
 export async function findPlayer(pseudo: string) {
   check({ pseudo })
-  const [player] = await db.select({ id: users.id }).from(users).where(sameText(users.pseudo, pseudo))
+  const [player] = await db.select({ id: users.id }).from(users).where(and(sameText(users.pseudo, pseudo), isNull(users.deletedAt)))
   if (!player) throw notFound('Aucun joueur avec ce pseudo')
   return player.id
 }
