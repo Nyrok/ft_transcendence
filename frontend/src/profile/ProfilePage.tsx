@@ -18,7 +18,7 @@ export function ProfilePage() {
       <PageTitle title={user.pseudo}>
         <Record stats={user.stats} />
       </PageTitle>
-      <Figures user={user} />
+      <Figures elo={user.elo} stats={user.stats} />
       <GameHistory games={user.history} />
       <AvatarSection user={user} />
       <InfoSection user={user} />
