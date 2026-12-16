@@ -9,7 +9,9 @@ import { conflict, forbidden } from '../http/errors.ts'
 import { requireUser } from '../http/requireUser.ts'
 import { body } from '../http/schemas.ts'
 import { avatarUrl } from './avatarFiles.ts'
+import { findPlayer } from './players.ts'
 import { profile } from './profile.ts'
+import { publicProfile } from './publicProfile.ts'
 
 export const userRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', requireUser)
@@ -39,6 +41,8 @@ export const userRoutes: FastifyPluginAsync = async (app) => {
     await closeOtherSessions(req.user.id, req.headers.cookie)
     return profile(req.user.id)
   })
+
+  app.get<{ Params: { pseudo: string } }>('/api/players/:pseudo', async (req) => publicProfile(req.user.id, await findPlayer(req.params.pseudo)))
 
   app.get('/api/leaderboard', async () => {
     const rows = await db.select({ pseudo: users.pseudo, elo: users.elo, avatar: users.avatar }).from(users).orderBy(desc(users.elo), users.pseudo).limit(20)

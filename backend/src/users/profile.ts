@@ -14,7 +14,7 @@ export async function profile(id: number) {
   return { ...rest, avatar: avatarUrl(avatar), stats: { ...stats, losses: stats.games - stats.wins - stats.draws, best }, history }
 }
 
-async function gameStats(id: number) {
+export async function gameStats(id: number) {
   const { rows } = await db.execute<{ games: number; draws: number; wins: number }>(sql`
     SELECT COUNT(*)::int AS games,
            (COUNT(*) FILTER (WHERE result = 'd'))::int AS draws,
@@ -23,7 +23,7 @@ async function gameStats(id: number) {
   return rows[0]
 }
 
-async function lastGames(id: number) {
+export async function lastGames(id: number) {
   const { rows } = await db.execute(sql`
     SELECT g.id, o.pseudo AS opponent, g.cadence, g.reason, g.ended_at AS date,
            CASE WHEN g.result = 'd' THEN 'draw'
