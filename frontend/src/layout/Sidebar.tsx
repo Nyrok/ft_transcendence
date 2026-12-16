@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { LogIn, UserPlus } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
+import { UnreadBadge } from '../chat/components/UnreadBadge'
 import { useFriends } from '../friends/FriendsProvider'
 import { btn } from '../ui/button'
 import { LegalLinks } from './LegalLinks'
@@ -39,6 +40,7 @@ export function Sidebar() {
                 {incoming.length}
               </span>
             )}
+            {to === '/messages' && <UnreadBadge />}
           </NavLink>
         ))}
       {!user && (

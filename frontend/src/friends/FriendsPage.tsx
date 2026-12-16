@@ -1,4 +1,5 @@
-import { Check, Clock, Inbox, Users, X } from 'lucide-react'
+import { Check, Clock, Inbox, MessageCircle, Users, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { AppShell } from '../layout/AppShell'
 import { PageTitle } from '../layout/PageTitle'
 import { btn } from '../ui/button'
@@ -38,6 +39,9 @@ function Friends() {
         {friends.map((friend) => (
           <PersonRow key={friend.pseudo} person={friend}>
             <PresenceLabel status={friend.status} />
+            <Link to={`/messages/${encodeURIComponent(friend.pseudo)}`} className={btn('ghost')} aria-label={`Écrire à ${friend.pseudo}`} title="Message">
+              <MessageCircle />
+            </Link>
             <button className={btn('ghost')} disabled={busy} onClick={() => action.run(() => remove(friend.pseudo), `${friend.pseudo} a été retiré de vos amis.`)} aria-label={`Retirer ${friend.pseudo} de vos amis`} title="Retirer">
               <X />
             </button>
