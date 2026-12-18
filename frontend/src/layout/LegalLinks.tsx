@@ -9,6 +9,9 @@ export function LegalLinks({ className = '' }: { className?: string }) {
       <Link to="/terms" className="hover:text-paper">
         Terms of Service
       </Link>
+      <Link to="/design" className="hover:text-paper">
+        Design system
+      </Link>
     </nav>
   )
 }

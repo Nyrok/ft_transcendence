@@ -1,7 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import { db } from '../db/client.ts'
 import { users } from '../db/schema.ts'
+import { achievements } from './achievements.ts'
 import { avatarUrl } from './avatarFiles.ts'
+import { playerFacts } from './playerFacts.ts'
+import { progression } from './progression.ts'
 
 export async function profile(id: number) {
   const [user] = await db
@@ -11,7 +14,12 @@ export async function profile(id: number) {
   if (!user) return null
   const { best, avatar, ...rest } = user
   const [stats, history] = [await gameStats(id), await lastGames(id)]
-  return { ...rest, avatar: avatarUrl(avatar), stats: { ...stats, losses: stats.games - stats.wins - stats.draws, best }, history }
+  return { ...rest, avatar: avatarUrl(avatar), stats: { ...stats, losses: stats.games - stats.wins - stats.draws, best }, history, ...(await rewards(id)) }
+}
+
+export async function rewards(id: number) {
+  const facts = await playerFacts(id)
+  return { progression: progression(facts), achievements: achievements(facts) }
 }
 
 export async function gameStats(id: number) {

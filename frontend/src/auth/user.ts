@@ -8,6 +8,9 @@ export type GameRecord = {
   delta: number
 }
 
+export type Achievement = { id: string; title: string; description: string; target: number; current: number; unlocked: boolean }
+export type Progression = { level: number; xp: number; from: number; to: number }
+
 export type User = {
   id: number
   pseudo: string
@@ -16,4 +19,6 @@ export type User = {
   avatar: string | null
   stats: { games: number; wins: number; draws: number; losses: number; best: number }
   history: GameRecord[]
+  progression: Progression
+  achievements: Achievement[]
 }

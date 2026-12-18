@@ -81,6 +81,10 @@ const winner = ga.color === 'b' ? a : b
 const me = (await api('/api/me', undefined, winner.cookie)).data
 assert.deepEqual(me.stats, { games: 1, draws: 0, wins: 1, losses: 0, best: 1216 })
 assert.equal(me.history[0].result, 'win')
+const unlocked = me.achievements.filter((a: { unlocked: boolean }) => a.unlocked).map((a: { id: string }) => a.id)
+assert.deepEqual(unlocked, ['first-game', 'first-win', 'mate', 'quick-mate'])
+assert.deepEqual(me.achievements.find((a: { id: string }) => a.id === 'elo').current, 1216)
+assert.deepEqual(me.progression, { level: 1, xp: 30, from: 0, to: 100 })
 assert.equal((await api('/api/leaderboard', undefined, a.cookie)).data[0].elo, 1216)
 
 ca.ws.close()

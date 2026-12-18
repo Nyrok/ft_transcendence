@@ -3,6 +3,7 @@ import { AuthPage } from './auth/AuthPage'
 import { ChatPage } from './chat/pages/ChatPage'
 import { AnalyticsPage } from './data/pages/AnalyticsPage'
 import { RequireAuth } from './auth/RequireAuth'
+import { DesignPage } from './design/DesignPage'
 import { FriendsPage } from './friends/FriendsPage'
 import { GamePage } from './game/GamePage'
 import { PlayPage } from './game/PlayPage'
@@ -26,6 +27,7 @@ export default function App() {
       <Route path="/partie" element={<RequireAuth {...guest}><GamePage /></RequireAuth>} />
       <Route path="/privacy" element={<RequireAuth {...guest}><LegalPage page="privacy" /></RequireAuth>} />
       <Route path="/terms" element={<RequireAuth {...guest}><LegalPage page="terms" /></RequireAuth>} />
+      <Route path="/design" element={<RequireAuth guest><DesignPage /></RequireAuth>} />
       <Route path="/classement" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
       <Route path="/tournois" element={<RequireAuth><TournamentsPage /></RequireAuth>} />
       <Route path="/tournois/:id" element={<RequireAuth><TournamentPage /></RequireAuth>} />

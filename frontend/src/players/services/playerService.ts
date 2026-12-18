@@ -13,6 +13,8 @@ export type PlayerProfile = {
   friendship: Friendship | null // null on your own profile
   stats: User['stats']
   history: GameRecord[]
+  progression: User['progression']
+  achievements: User['achievements']
 }
 
 export const getPlayer = (pseudo: string) => request<PlayerProfile>(`/api/players/${encodeURIComponent(pseudo)}`)
