@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 process.env.DB_PATH = ':memory:'
 const { app } = await import('../src/app.ts')
 const { db } = await import('../src/db/client.ts')
-const { games } = await import('../src/db/schema.ts')
+const { aiGames, games } = await import('../src/db/schema.ts')
 
 await app.listen({ port: 0 })
 const base = `http://localhost:${(app.server.address() as AddressInfo).port}`
@@ -41,6 +41,7 @@ for (const path of ['/api/analytics', '/api/analytics/export?format=csv', '/api/
   assert.equal((await api(path)).status, 401)
 }
 assert.equal((await api('/api/data/import', { format: 'json', content: '[]' })).status, 401)
+assert.equal((await api('/api/data/ai-games', { cadence: 'blitz', color: 'w', moves: 'e4' })).status, 401)
 assert.equal((await api('/api/data/bulk/delete', { ids: [1] })).status, 401)
 assert.equal((await api('/api/data/bulk/update', { ids: [1], cadence: 'blitz' })).status, 401)
 
@@ -233,9 +234,48 @@ assert.equal(bulkDel.status, 200)
 assert.equal(bulkDel.data.deletedCount, 2)
 assert.equal((await api('/api/data/games', undefined, alice)).data.total, 1)
 
-// Account deletion also removes imported games.
+// Games against the computer: the server works the result out from the moves.
+const eloBefore = (await api('/api/analytics?source=ranked', undefined, alice)).data
+const aiGame = (moves: string, extra: object = {}, cookie = alice) => api('/api/data/ai-games', { cadence: 'blitz', color: 'w', moves, ...extra }, cookie)
+const outcomeOf = async (moves: string, extra?: object) => {
+  const { status, data } = await aiGame(moves, extra)
+  assert.equal(status, 200)
+  return [data.result, data.reason]
+}
+assert.deepEqual(await outcomeOf('e4 e5 Qh5 Nc6 Bc4 Nf6 Qxf7#'), ['win', 'checkmate'])
+assert.deepEqual(await outcomeOf('f3 e5 g4 Qh4#'), ['loss', 'checkmate'])
+assert.deepEqual(await outcomeOf('Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8'), ['draw', 'repetition'])
+assert.deepEqual(await outcomeOf('e4 e5', { flagged: 'b' }), ['win', 'time'])
+assert.deepEqual(await outcomeOf('e4 e5', { flagged: 'w' }), ['loss', 'time'])
+assert.deepEqual(await outcomeOf('e4 e5', { cadence: 'rapide' }), ['loss', 'resign'])
+for (const bad of [aiGame(''), aiGame('e4 e9'), aiGame('e4', { cadence: 'hyperbullet' }), aiGame('e4', { color: 'x' }), aiGame('e4', { flagged: 'x' })]) {
+  assert.equal((await bad).status, 400)
+}
+
+const aiStats = (await api('/api/analytics?source=ai', undefined, alice)).data
+assert.equal(aiStats.source, 'ai')
+assert.equal(aiStats.kpis.totalGames, 6)
+assert.deepEqual([aiStats.kpis.wins, aiStats.kpis.draws, aiStats.kpis.losses], [2, 1, 3])
+assert.equal(aiStats.kpis.aiCount, 6)
+assert.equal(aiStats.kpis.netDelta, 0)
+assert.equal(aiStats.eloSeries.length, 0)
+assert.ok(aiStats.recentGames.every((g: { source: string; opponent: string }) => g.source === 'ai' && g.opponent === 'GothamChess'))
+
+// They join the "all" view, leave ranked figures and the platform alone, and stay private to their player.
+const everything = (await api('/api/analytics', undefined, alice)).data
+assert.equal(everything.kpis.totalGames, 9)
+assert.equal(everything.eloSeries.length, 3)
+const rankedAfter = (await api('/api/analytics?source=ranked', undefined, alice)).data
+assert.deepEqual(rankedAfter.kpis, eloBefore.kpis)
+assert.equal((await api('/api/analytics?scope=platform', undefined, alice)).data.kpis.totalGames, 2)
+assert.equal((await api('/api/analytics?source=ai', undefined, bob)).data.kpis.totalGames, 0)
+assert.equal((await api('/api/data/export?format=json&dataset=ai', undefined, alice)).data.games.length, 6)
+
+// Account deletion also removes imported games and games against the computer.
+assert.equal((await aiGame('e4 e5', {}, bob)).status, 200)
 const deletedBob = await api('/api/account/delete', { password: 'echecs123' }, bob)
 assert.equal(deletedBob.status, 200)
+assert.ok((await db.select().from(aiGames)).every((g) => g.userId === 1))
 
 await app.close()
 console.log('ok')
