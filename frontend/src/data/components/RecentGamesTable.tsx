@@ -4,6 +4,7 @@ import { reasonLabel, resultLabel } from '../../game/labels'
 import { PlayerLink } from '../../ui/PlayerLink'
 import { formatShortDate, type AnalyticsScope, type UnifiedGame } from '../services/dataService'
 
+const sourceLabel = { ranked: 'Classée', ai: 'IA', imported: 'Importée' }
 const resultTone = { win: 'text-ok', loss: 'text-danger', draw: 'text-mute' }
 
 export function RecentGamesTable({ games, scope }: { games: UnifiedGame[]; scope: AnalyticsScope }) {
@@ -47,7 +48,7 @@ export function RecentGamesTable({ games, scope }: { games: UnifiedGame[]; scope
                   </td>
                   <td className="whitespace-nowrap py-2 pr-3">
                     <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${game.source === 'ranked' ? 'bg-accent/15 text-accent' : 'bg-raised text-mute'}`}>
-                      {game.source === 'ranked' ? 'Classée' : 'Importée'}
+                      {sourceLabel[game.source]}
                     </span>
                   </td>
                   <td className="whitespace-nowrap py-2 pr-3 text-mute">{cadenceLabel(game.cadence)}</td>

@@ -3,9 +3,10 @@ import type { CadenceId } from '../../game/cadences'
 
 export type ExportFormat = 'json' | 'csv' | 'xml'
 export type ReportFormat = 'pdf' | 'csv' | 'json' | 'xml'
-export type DatasetKind = 'all' | 'ranked' | 'imported' | 'account'
+export type DatasetKind = 'all' | GameSource | 'account'
 export type AnalyticsScope = 'personal' | 'platform'
-export type AnalyticsSource = 'all' | 'ranked' | 'imported'
+export type GameSource = 'ranked' | 'ai' | 'imported'
+export type AnalyticsSource = 'all' | GameSource
 export type GameOutcome = 'win' | 'loss' | 'draw'
 export type PieceColor = 'w' | 'b'
 
@@ -23,7 +24,7 @@ export type AnalyticsFilters = {
 
 export type UnifiedGame = {
   id: number
-  source: 'ranked' | 'imported'
+  source: GameSource
   opponent: string
   white?: string
   black?: string
@@ -45,7 +46,7 @@ export type EloPoint = {
   opponent: string
   cadence: CadenceId
   result: GameOutcome
-  source: 'ranked' | 'imported'
+  source: GameSource
 }
 
 export type ActivityPoint = {
@@ -114,6 +115,7 @@ export type AnalyticsReport = {
     currentStreak: { type: GameOutcome | 'none'; count: number }
     bestWinStreak: number
     rankedCount: number
+    aiCount: number
     importedCount: number
     activeUsers?: number
     tournamentsCount?: number
@@ -206,6 +208,8 @@ export const fetchImportedGames = (params: { cadence?: string; result?: string; 
 
 export const importGames = (payload: { format: ExportFormat; content: string; dryRun?: boolean; skipInvalid?: boolean }) =>
   request<ImportSummary>('/api/data/import', payload)
+
+export const saveAiGame = (payload: { cadence: CadenceId; color: PieceColor; moves: string; flagged?: PieceColor }) => request<{ id: number }>('/api/data/ai-games', payload)
 
 export const bulkUpdateGames = (payload: { ids: number[]; cadence?: string; tags?: string; addTag?: string; removeTag?: string }) =>
   request<{ updatedCount: number; updatedIds: number[] }>('/api/data/bulk/update', payload)

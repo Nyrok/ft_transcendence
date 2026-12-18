@@ -6,8 +6,9 @@ import { Status } from '../../ui/Status'
 import { downloadDataExport, type DatasetKind, type ExportFormat } from '../services/dataService'
 
 const DATASETS: { id: DatasetKind; label: string; desc: string }[] = [
-  { id: 'all', label: 'Toutes les parties', desc: 'Parties classées + parties importées' },
+  { id: 'all', label: 'Toutes les parties', desc: 'Classées, contre l’IA et importées' },
   { id: 'ranked', label: 'Parties classées', desc: 'Uniquement les parties jouées en ligne' },
+  { id: 'ai', label: 'Parties contre l’IA', desc: 'Vos parties contre GothamChess' },
   { id: 'imported', label: 'Parties importées', desc: 'Archives gérées dans cet espace' },
   { id: 'account', label: 'Compte complet', desc: 'Profil, stats, amis, tournois et parties' },
 ]
@@ -50,7 +51,7 @@ export function ExportPanel() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {DATASETS.map((item) => (
           <button
             key={item.id}

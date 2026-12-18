@@ -29,6 +29,11 @@ export function Summary({ session, end, history, reviews, remarks, onGoTo }: Pro
         <p className="text-xs text-mute">
           {end.title} · {end.text}
         </p>
+        {session.saveFailed && (
+          <p role="alert" className="mt-2 text-xs text-danger">
+            Partie non enregistrée dans vos statistiques.
+          </p>
+        )}
         {!analysed && (
           <p className="mt-3 flex items-center gap-2 text-mute">
             <Spinner />

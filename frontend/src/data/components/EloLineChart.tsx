@@ -20,7 +20,9 @@ export function EloLineChart({ series, scope }: { series: EloPoint[]; scope: Ana
           <TrendingUp className="size-4 text-accent" />
           {title}
         </h2>
-        <p className="grid h-48 place-items-center text-xs text-mute">Aucune partie disponible pour tracer la courbe.</p>
+        <p className="grid h-48 place-items-center text-center text-xs text-mute">
+          {scope === 'personal' ? 'Aucune partie avec ELO dans la sélection (celles contre l’IA n’en ont pas).' : 'Aucune partie disponible pour tracer la courbe.'}
+        </p>
       </section>
     )
   }

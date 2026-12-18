@@ -24,6 +24,7 @@ export type Session = {
   me: Color
   clock: Record<Color, number> // seconds
   end: End | null
+  saveFailed?: boolean // the finished game could not be added to the statistics
   opponent: SeatInfo
   player: SeatInfo
   searching: boolean

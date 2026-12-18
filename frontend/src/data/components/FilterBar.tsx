@@ -69,7 +69,7 @@ export function FilterBar({
           </div>
 
           {filters.scope === 'personal' && (
-            <div className="w-64">
+            <div className="w-80">
               <Segmented<AnalyticsSource>
                 label="Source des parties"
                 value={filters.source}
@@ -77,6 +77,7 @@ export function FilterBar({
                 options={[
                   { id: 'all', label: 'Toutes' },
                   { id: 'ranked', label: 'Classées' },
+                  { id: 'ai', label: 'IA' },
                   { id: 'imported', label: 'Importées' },
                 ]}
               />

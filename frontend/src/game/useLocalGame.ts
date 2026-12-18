@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { useAuth } from '../auth/AuthProvider'
 import { coach } from '../coach/coach'
+import { saveAiGame } from '../data/services/dataService'
 import type { Cadence } from './cadences'
 import { reasonLabel } from './labels'
 import { liveGame } from './liveGame'
@@ -23,6 +24,7 @@ export function useLocalGame(mode: 'ia' | 'direct', cadence: Cadence): Session {
   const game = useRef(new Chess()).current
   const [moveCount, moved] = useReducer((n: number) => n + 1, 0)
   const [end, setEnd] = useState<End | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
   const [chat, setChat] = useState<ChatLine[]>(watching ? liveGame.chat : [])
   const { clock, addIncrement, flagged } = useLocalClock(game, cadence, !end && moveCount > 0)
   const connected = useBrowserOnline()
@@ -48,6 +50,12 @@ export function useLocalGame(mode: 'ia' | 'direct', cadence: Cadence): Session {
     if (flagged && !end && !watching) setEnd(flagged === ME ? lost(reasonLabel.time, flagged) : won(reasonLabel.time, flagged))
   }, [flagged])
 
+  // A finished game against the coach goes to the player's statistics; a guest has none.
+  useEffect(() => {
+    if (!end || watching || !user || moveCount === 0) return
+    saveAiGame({ cadence: cadence.id, color: ME, moves: game.history().join(' '), flagged: end.flagged }).catch(() => setSaveFailed(true))
+  }, [end])
+
   return {
     mode,
     cadence,
@@ -57,6 +65,7 @@ export function useLocalGame(mode: 'ia' | 'direct', cadence: Cadence): Session {
     me: ME,
     clock,
     end,
+    saveFailed,
     opponent: watching ? liveGame.black : { name: coach.name, elo: null, avatar: coach.avatar },
     player: watching ? liveGame.white : user ? { name: user.pseudo, elo: user.elo, avatar: user.avatar } : { name: 'Invité', elo: null },
     searching: false,

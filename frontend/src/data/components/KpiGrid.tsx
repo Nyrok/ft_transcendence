@@ -18,7 +18,7 @@ export function KpiGrid({ report }: { report: AnalyticsReport }) {
         ]
       : [
           { label: 'ELO actuel', value: String(kpis.currentElo), sub: `Meilleur : ${kpis.bestElo}`, accent: true },
-          { label: 'Parties', value: String(kpis.totalGames), sub: `${kpis.rankedCount} classées · ${kpis.importedCount} importées`, accent: false },
+          { label: 'Parties', value: String(kpis.totalGames), sub: `${kpis.rankedCount} class. · ${kpis.aiCount} IA · ${kpis.importedCount} imp.`, accent: false },
           { label: 'Taux de victoire', value: `${kpis.winRate} %`, sub: `${kpis.wins}V · ${kpis.draws}N · ${kpis.losses}D`, accent: false },
           {
             label: 'Bilan ELO',
