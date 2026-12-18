@@ -143,6 +143,28 @@ export const messages = pgTable(
   ],
 )
 
+// Finished games against the computer: personal statistics only, they never change the ELO.
+export const aiGames = pgTable(
+  'ai_games',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    color: text('color', { enum: ['w', 'b'] }).notNull(),
+    cadence: text('cadence').notNull(),
+    result: text('result', { enum: ['win', 'loss', 'draw'] }).notNull(),
+    reason: text('reason').notNull(),
+    moves: text('moves').notNull(),
+    endedAt: utcNow('ended_at'),
+  },
+  (t) => [
+    index('ai_games_user').on(t.userId),
+    check('ai_games_color', sql`${t.color} in ('w', 'b')`),
+    check('ai_games_result', sql`${t.result} in ('win', 'loss', 'draw')`),
+  ],
+)
+
 // Games imported or managed by a player for analytics, export/import, and bulk operations.
 export const importedGames = pgTable(
   'imported_games',

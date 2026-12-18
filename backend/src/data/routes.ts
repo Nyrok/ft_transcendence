@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { badRequest } from '../http/errors.ts'
 import { requireUser } from '../http/requireUser.ts'
+import { recordAiGame, type AiGameBody } from './aiGames.ts'
 import { buildAnalyticsReport, parseAnalyticsFilters } from './analytics.ts'
 import { liveMetrics, subscribeAnalytics } from './events.ts'
 import { serializeGames } from './formats.ts'
@@ -110,6 +111,25 @@ export const dataRoutes: FastifyPluginAsync = async (app) => {
       .send(serialized.body)
   })
 
+  app.post<{ Body: AiGameBody }>(
+    '/api/data/ai-games',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['cadence', 'color', 'moves'],
+          properties: {
+            cadence: { type: 'string' },
+            color: { type: 'string', enum: ['w', 'b'] },
+            moves: { type: 'string' },
+            flagged: { type: 'string', enum: ['w', 'b'] },
+          },
+        },
+      },
+    },
+    async (req) => recordAiGame(req.user.id, req.body),
+  )
+
   app.get<{ Querystring: { cadence?: string; result?: string; search?: string; tag?: string; page?: string; pageSize?: string } }>(
     '/api/data/games',
     async (req) =>
@@ -127,7 +147,7 @@ export const dataRoutes: FastifyPluginAsync = async (app) => {
     const format = req.query.format ?? 'json'
     const dataset = req.query.dataset ?? 'all'
     if (!isExportFormat(format)) throw badRequest('Format invalide (json, csv ou xml)')
-    if (!isDataset(dataset)) throw badRequest('Jeu de données invalide (all, ranked, imported ou account)')
+    if (!isDataset(dataset)) throw badRequest('Jeu de données invalide (all, ranked, ai, imported ou account)')
 
     let ids: number[] | undefined
     if (req.query.ids?.trim()) {

@@ -1,8 +1,9 @@
 import { desc, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '../db/client.ts'
-import { games, importedGames, tournaments, users } from '../db/schema.ts'
+import { aiGames, games, importedGames, tournaments, users } from '../db/schema.ts'
 import { CADENCES, isCadence, type CadenceId } from '../games/cadences.ts'
 import { badRequest } from '../http/errors.ts'
+import { AI_NAME } from './aiGames.ts'
 import { liveMetrics } from './events.ts'
 import type {
   ActivityPoint,
@@ -27,7 +28,7 @@ export function parseAnalyticsFilters(query: Record<string, string | undefined>)
   const source =
     scope === 'platform'
       ? 'ranked'
-      : rawSource === 'ranked' || rawSource === 'imported' || rawSource === 'all'
+      : rawSource === 'ranked' || rawSource === 'ai' || rawSource === 'imported' || rawSource === 'all'
         ? rawSource
         : 'all'
 
@@ -108,6 +109,27 @@ export async function fetchPersonalGames(userId: number, source: AnalyticsFilter
         delta: Number(row.delta),
         tags: '',
         date: row.date,
+      })
+    }
+  }
+
+  if (source === 'all' || source === 'ai') {
+    const rows = await db.select().from(aiGames).where(eq(aiGames.userId, userId)).orderBy(aiGames.endedAt, aiGames.id)
+
+    for (const row of rows) {
+      list.push({
+        id: row.id,
+        source: 'ai',
+        opponent: AI_NAME,
+        color: row.color,
+        cadence: row.cadence as CadenceId,
+        result: row.result,
+        reason: row.reason,
+        moves: row.moves,
+        movesCount: countPlies(row.moves),
+        delta: 0,
+        tags: '',
+        date: row.endedAt,
       })
     }
   }
@@ -387,6 +409,7 @@ export async function buildAnalyticsReport(userId: number, filters: AnalyticsFil
         currentStreak,
         bestWinStreak,
         rankedCount: filtered.length,
+        aiCount: 0,
         importedCount: 0,
         activeUsers: activePlayers.length,
         tournamentsCount: allTournaments.length,
@@ -404,7 +427,7 @@ export async function buildAnalyticsReport(userId: number, filters: AnalyticsFil
 
   const [me] = await db.select({ elo: users.elo, bestElo: users.bestElo }).from(users).where(eq(users.id, userId))
   const allPersonal = await fetchPersonalGames(userId, filters.source)
-  const allRanked = filters.source === 'imported' ? [] : allPersonal.filter((g) => g.source === 'ranked')
+  const allRanked = allPersonal.filter((g) => g.source === 'ranked')
   const filtered = allPersonal.filter((g) => matchesFilters(g, filters))
 
   const wins = filtered.filter((g) => g.result === 'win').length
@@ -432,9 +455,11 @@ export async function buildAnalyticsReport(userId: number, filters: AnalyticsFil
       currentStreak,
       bestWinStreak,
       rankedCount: filtered.filter((g) => g.source === 'ranked').length,
+      aiCount: filtered.filter((g) => g.source === 'ai').length,
       importedCount: filtered.filter((g) => g.source === 'imported').length,
     },
-    eloSeries: buildPersonalEloSeries(allRanked, filtered, me?.elo ?? 1200),
+    // Games against the computer have no ELO: they would only draw flat steps.
+    eloSeries: buildPersonalEloSeries(allRanked, filtered.filter((g) => g.source !== 'ai'), me?.elo ?? 1200),
     activitySeries: buildActivitySeries(filtered),
     outcomeBreakdown: { wins, draws, losses },
     byCadence: buildCadenceStats(filtered),

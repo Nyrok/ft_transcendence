@@ -15,11 +15,12 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 export const REPORT_FORMATS = ['pdf', 'csv', 'json', 'xml'] as const
 export type ReportFormat = (typeof REPORT_FORMATS)[number]
 
-export const DATASETS = ['all', 'ranked', 'imported', 'account'] as const
+export const DATASETS = ['all', 'ranked', 'ai', 'imported', 'account'] as const
 export type DatasetKind = (typeof DATASETS)[number]
 
 export type AnalyticsScope = 'personal' | 'platform'
-export type AnalyticsSource = 'all' | 'ranked' | 'imported'
+export type GameSource = 'ranked' | 'ai' | 'imported'
+export type AnalyticsSource = 'all' | GameSource
 
 export type AnalyticsFilters = {
   scope: AnalyticsScope
@@ -35,7 +36,7 @@ export type AnalyticsFilters = {
 
 export type UnifiedGame = {
   id: number
-  source: 'ranked' | 'imported'
+  source: GameSource
   opponent: string
   white?: string
   black?: string
@@ -57,7 +58,7 @@ export type EloPoint = {
   opponent: string
   cadence: CadenceId
   result: GameOutcome
-  source: 'ranked' | 'imported'
+  source: GameSource
 }
 
 export type ActivityPoint = {
@@ -126,6 +127,7 @@ export type AnalyticsReport = {
     currentStreak: { type: GameOutcome | 'none'; count: number }
     bestWinStreak: number
     rankedCount: number
+    aiCount: number
     importedCount: number
     activeUsers?: number
     tournamentsCount?: number

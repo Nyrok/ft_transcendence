@@ -6,6 +6,7 @@ const MARGIN = 44
 
 const CADENCE_LABELS: Record<string, string> = { bullet: 'Bullet', blitz: 'Blitz', rapide: 'Rapide' }
 const RESULT_LABELS: Record<string, string> = { win: 'Victoire', loss: 'Defaite', draw: 'Nulle' }
+const SOURCE_LABELS: Record<string, string> = { all: 'Toutes', ranked: 'Classees', ai: 'IA', imported: 'Importees' }
 const REASON_LABELS: Record<string, string> = {
   checkmate: 'Echec et mat',
   stalemate: 'Pat',
@@ -150,7 +151,7 @@ export function buildAnalyticsPdf(report: AnalyticsReport, pseudo: string): Buff
       ? `Periode : ${report.filters.from ?? '...'} au ${report.filters.to ?? '...'}`
       : 'Periode : Toutes les dates'
   const filterParts = [
-    `Source : ${report.source}`,
+    `Source : ${SOURCE_LABELS[report.source] ?? report.source}`,
     report.filters.cadence ? `Cadence : ${CADENCE_LABELS[report.filters.cadence] ?? report.filters.cadence}` : null,
     report.filters.result ? `Resultat : ${RESULT_LABELS[report.filters.result] ?? report.filters.result}` : null,
     report.filters.color ? `Couleur : ${report.filters.color === 'w' ? 'Blancs' : 'Noirs'}` : null,
@@ -192,6 +193,7 @@ export function buildAnalyticsPdf(report: AnalyticsReport, pseudo: string): Buff
     ],
     9,
   )
+  if (report.scope === 'personal') doc.line(`Contre l'IA : ${kpis.aiCount}`, 9)
 
   doc.subheading('Performance par cadence')
   doc.row(
