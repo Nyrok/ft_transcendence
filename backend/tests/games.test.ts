@@ -68,12 +68,28 @@ assert.notEqual(ga.color, gb.color)
 const white = ga.color === 'w' ? ca : cb
 const black = ga.color === 'w' ? cb : ca
 
+// A third player watches the game: same moves, no colour, and no way to play.
+const carol = await api('/api/signup', { pseudo: 'carol', email: 'carol@test.local', password: 'echecs123' })
+const cc = client(carol.cookie)
+await once(cc.ws, 'open')
+const [live] = (await api('/api/games/live', undefined, carol.cookie)).data
+assert.deepEqual([live.white.pseudo, live.black.pseudo, live.moves, live.watchers].sort(), [0, 0, 'alice', 'bob'].sort())
+cc.send({ t: 'watch', game: 999 })
+assert.equal((await cc.next('error')).message, 'Partie indisponible')
+cc.send({ t: 'watch', game: live.id })
+assert.equal((await cc.next('game')).color, null)
+cc.send({ t: 'move', from: 'f2', to: 'f3' })
+assert.equal((await api('/api/games/live', undefined, carol.cookie)).data[0].watchers, 1)
+
 black.send({ t: 'move', from: 'e7', to: 'e5' }) // not black's turn: ignored
 for (const [p, from, to] of [[white, 'f2', 'f3'], [black, 'e7', 'e5'], [white, 'g2', 'g4'], [black, 'd8', 'h4']] as const) {
   p.send({ t: 'move', from, to })
   await Promise.all([ca.next('move'), cb.next('move')])
 }
 const [endW, endB] = await Promise.all([white.next('end'), black.next('end')])
+assert.deepEqual(await cc.next('end'), { t: 'end', winner: 'b', reason: 'checkmate' })
+for (let i = 0; i < 4; i++) await cc.next('move')
+assert.deepEqual((await api('/api/games/live', undefined, carol.cookie)).data, [])
 assert.deepEqual([endW.result, endW.reason, endW.delta, endW.elo], ['loss', 'checkmate', -16, 1184])
 assert.deepEqual([endB.result, endB.delta, endB.elo], ['win', 16, 1216])
 
@@ -89,5 +105,6 @@ assert.equal((await api('/api/leaderboard', undefined, a.cookie)).data[0].elo, 1
 
 ca.ws.close()
 cb.ws.close()
+cc.ws.close()
 await app.close()
 console.log('ok')

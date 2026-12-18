@@ -5,7 +5,7 @@ import { requireUser } from '../http/requireUser.ts'
 import type { Player } from '../users/players.ts'
 import { other, sideOf } from './game.ts'
 import { handleMessage } from './messages.ts'
-import { active, send, sockets, stopWaiting } from './registry.ts'
+import { active, send, sockets, stopWaiting, stopWatching } from './registry.ts'
 import { snapshot } from './snapshot.ts'
 
 const SESSION_OPENED_ELSEWHERE = 4000
@@ -41,6 +41,7 @@ function connect(socket: WebSocket, user: Player) {
     if (sockets.get(user.id) !== socket) return
     sockets.delete(user.id)
     stopWaiting(user.id)
+    stopWatching(user.id)
     tellOpponent(user.id, false)
   })
 }

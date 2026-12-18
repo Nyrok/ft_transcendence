@@ -1,7 +1,7 @@
 import { getPlayer, type Player } from '../users/players.ts'
 import { isCadence, type CadenceId } from './cadences.ts'
 import { newGame } from './game.ts'
-import { active, isConnected, isPlaying, matchLobby, queue, send, stopWaiting } from './registry.ts'
+import { active, isConnected, isPlaying, matchLobby, queue, send, stopWaiting, stopWatching } from './registry.ts'
 import { sendSnapshot, snapshot } from './snapshot.ts'
 import { tournamentHooks } from './tournamentHooks.ts'
 
@@ -21,6 +21,7 @@ export async function seek(userId: number, cadence: unknown, match: unknown) {
   const current = active.get(userId)
   if (current) return send(userId, snapshot(current, userId))
   stopWaiting(userId)
+  stopWatching(userId)
 
   if (match !== undefined) return seekMatch(me, match as number, info)
   if (isCadence(cadence)) seekAnyone(me, cadence)

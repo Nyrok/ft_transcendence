@@ -5,7 +5,7 @@ import type { Session } from './session'
 type Props = { session: Session; onResign: () => void; onOfferDraw: () => void }
 
 export function GameActions({ session, onResign, onOfferDraw }: Props) {
-  if (session.end || session.mode === 'direct') return null
+  if (session.end || session.mode === 'watch') return null
   if (session.searching)
     return (
       <div className="border-t border-line p-4">

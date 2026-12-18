@@ -20,7 +20,7 @@ export function Summary({ session, end, history, reviews, remarks, onGoTo }: Pro
   const { mode, me, match, exit } = session
   const coached = mode === 'ia'
   const analysed = reviews.length >= history.length
-  const estimate = mode === 'direct' ? null : estimateElo(reviews.filter((_, i) => history[i].color === me))
+  const estimate = mode === 'watch' ? null : estimateElo(reviews.filter((_, i) => history[i].color === me))
   const coachVerdict = coached && verdict(end.result ?? 'draw', estimate, user?.elo ?? null)
 
   return (
@@ -58,7 +58,7 @@ export function Summary({ session, end, history, reviews, remarks, onGoTo }: Pro
       )}
 
       <div className="flex gap-2 border-t border-line p-4">
-        {mode !== 'direct' && !match && (
+        {mode !== 'watch' && !match && (
           <button className={`${btn('primary')} flex-1`} onClick={() => navigate(0)}>
             <RotateCcw />
             {coached ? 'Revanche' : 'Rejouer'}

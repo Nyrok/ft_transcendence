@@ -1,7 +1,7 @@
 import type { Chess, Color, PieceSymbol, Square } from 'chess.js'
 import type { Cadence } from './cadences'
 
-export type Mode = 'online' | 'ia' | 'direct'
+export type Mode = 'online' | 'ia' | 'watch'
 
 export type End = {
   result: 'win' | 'loss' | 'draw' | null // from the user's side, null when watching

@@ -10,7 +10,7 @@ import { RATINGS, ratingLabel } from '../review/ratings'
 import { btn } from '../ui/button'
 import { useAuth } from '../auth/AuthProvider'
 import { coach } from '../coach/coach'
-import { liveGame } from '../game/liveGame'
+import { openingMoves } from './openingPosition'
 
 const more = [
   { icon: Trophy, title: 'Un classement ELO', text: 'Chaque partie en ligne fait monter ou descendre votre ELO.' },
@@ -22,7 +22,7 @@ export function HomePage() {
   const { user } = useAuth()
   const { game, last } = useMemo(() => {
     const g = new Chess()
-    liveGame.moves.slice(0, 7).forEach((m) => g.move(m))
+    openingMoves.forEach((m) => g.move(m))
     const h = g.history({ verbose: true }).at(-1)!
     return { game: g, last: { from: h.from, to: h.to } }
   }, [])

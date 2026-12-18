@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
-import { Bot, Eye, Globe, LogIn, Play, Search, UserPlus } from 'lucide-react'
+import { Bot, Globe, LogIn, Play, Search, UserPlus } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { Board } from '../board/Board'
 import { coach } from '../coach/coach'
@@ -11,7 +11,7 @@ import { Segmented } from '../ui/Segmented'
 import { Tabs } from '../ui/Tabs'
 import { DEFAULT_CADENCE, cadenceOptions, findCadence, type CadenceId } from './cadences'
 import { clockText } from './clockText'
-import { liveGame } from './liveGame'
+import { LiveGames } from './LiveGames'
 import { Seat } from './Seat'
 import { Table } from './Table'
 
@@ -74,15 +74,7 @@ export function PlayPage() {
                 </button>
               )}
             </div>
-            {user && (
-              <Link to="/partie?mode=direct" className="mt-auto flex items-center gap-2.5 border-t border-line px-4 py-3 text-mute hover:bg-raised hover:text-paper">
-                <Eye className="size-4 shrink-0" />
-                <span>
-                  Regarder {liveGame.white.name} – {liveGame.black.name}
-                </span>
-                <span className="ml-auto text-xs">démo</span>
-              </Link>
-            )}
+            {user && <LiveGames />}
           </>
         }
       />

@@ -5,7 +5,7 @@ import { games, users } from '../db/schema.ts'
 import { getPlayer } from '../users/players.ts'
 import { eloDelta } from './elo.ts'
 import type { Game, Result } from './game.ts'
-import { active, send } from './registry.ts'
+import { active, send, watching } from './registry.ts'
 import { tournamentHooks } from './tournamentHooks.ts'
 
 export function finish(game: Game, result: Result, reason: string) {
@@ -14,6 +14,11 @@ export function finish(game: Game, result: Result, reason: string) {
   clearTimeout(game.timer)
   active.delete(w.id)
   active.delete(b.id)
+  // Watchers get the result at once: it does not depend on what is saved.
+  for (const id of game.watchers) {
+    send(id, { t: 'end', winner: result, reason })
+    watching.delete(id)
+  }
   record(game, result, reason).catch(console.error)
 }
 
