@@ -19,7 +19,7 @@ export function Podium({ players, isMe }: { players: Ranked[]; isMe: (player: Ra
             <Rank rank={index + 1} large={first} />
             <Avatar name={player.pseudo} src={player.avatar} size={first ? 'lg' : 'xl'} />
             <PlayerLink pseudo={player.pseudo} className="block max-w-full truncate font-semibold" />
-            <Elo value={player.elo} className={`!font-extrabold leading-none tracking-tight ${first ? 'text-3xl' : 'text-2xl'}`} />
+            <Elo value={player.elo} className={`!font-extrabold leading-none tracking-tight ${first ? 'text-xl sm:text-3xl' : 'text-base sm:text-2xl'}`} />
           </li>
         )
       })}

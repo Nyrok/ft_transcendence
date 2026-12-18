@@ -179,7 +179,7 @@ Major modules are worth 2 points, minor modules 1 point.
 | Spectator mode | Minor | 1 | Watchers are added to a game's broadcast list and receive the same moves as the players | Hamza |
 | Data export and import | Minor | 1 | Three formats, import with validation, bulk update and delete | Kevin |
 | GDPR compliance features | Minor | 1 | Export of personal data in readable formats, account deletion with password confirmation, confirmation emails for both | Adam, Kevin, Hamza |
-| Custom-made design system | Minor | 1 | Colour, typography and icon tokens, and twelve reusable components in `frontend/src/ui`, documented at `/design` | Hamza |
+| Custom-made design system | Minor | 1 | Colour, typography and icon tokens, and twelve reusable components (eleven in `frontend/src/ui`, plus the move badge), documented at `/design` | Hamza |
 
 **Total: 8 major × 2 + 8 minor × 1 = 24 points.** 14 are required; the subject counts at most 5 more as bonus.
 

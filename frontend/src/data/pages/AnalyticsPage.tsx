@@ -136,7 +136,7 @@ export function AnalyticsPage() {
               <>
                 <KpiGrid report={report} />
 
-                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <EloLineChart series={report.eloSeries} scope={report.scope} />
                   <OutcomeDonutChart
                     breakdown={report.outcomeBreakdown}
@@ -161,7 +161,7 @@ export function AnalyticsPage() {
             )}
           </>
         ) : (
-          <div className="mt-5 grid gap-4">
+          <div className="mt-5 grid grid-cols-1 gap-4">
             <ExportPanel />
             <ImportPanel onImported={() => setDataRevision((n) => n + 1)} />
             <BulkTable refreshKey={dataRevision} onChanged={() => setDataRevision((n) => n + 1)} />

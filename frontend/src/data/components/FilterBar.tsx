@@ -53,10 +53,10 @@ export function FilterBar({
   )
 
   return (
-    <section aria-label="Filtres et export du tableau de bord" className="mt-5 grid gap-3 rounded-md border border-line bg-panel p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-60">
+    <section aria-label="Filtres et export du tableau de bord" className="mt-5 grid min-w-0 grid-cols-1 gap-3 rounded-md border border-line bg-panel p-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <div className="w-60 max-w-full">
             <Segmented<AnalyticsScope>
               label="Portée des statistiques"
               value={filters.scope}
@@ -69,7 +69,7 @@ export function FilterBar({
           </div>
 
           {filters.scope === 'personal' && (
-            <div className="w-80">
+            <div className="w-80 max-w-full overflow-x-auto">
               <Segmented<AnalyticsSource>
                 label="Source des parties"
                 value={filters.source}
