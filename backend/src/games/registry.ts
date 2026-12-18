@@ -8,7 +8,8 @@ export const active = new Map<number, Game>()
 export const watching = new Map<number, Game>()
 // TODO: one waiting player per cadence, no rating range.
 export const queue = new Map<CadenceId, Player>()
-export const matchLobby = new Map<number, Player>()
+// Players waiting for a known opponent: a tournament match or a challenge sent in the chat.
+export const lobby = new Map<string, Player>()
 
 export const isConnected = (userId: number) => sockets.has(userId)
 export const isPlaying = (userId: number) => active.has(userId)
@@ -29,5 +30,5 @@ export function stopWatching(userId: number) {
 
 export function stopWaiting(userId: number) {
   for (const [cadence, player] of queue) if (player.id === userId) queue.delete(cadence)
-  for (const [match, player] of matchLobby) if (player.id === userId) matchLobby.delete(match)
+  for (const [key, player] of lobby) if (player.id === userId) lobby.delete(key)
 }

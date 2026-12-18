@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { notifyAnalyticsUpdate } from '../data/events.ts'
+import { gameFinished } from '../chat/notices.ts'
 import { db } from '../db/client.ts'
 import { games, users } from '../db/schema.ts'
 import { getPlayer } from '../users/players.ts'
@@ -39,6 +40,7 @@ async function record(game: Game, result: Result, reason: string) {
   })
 
   notifyAnalyticsUpdate([w.id, b.id], 'game_finished')
+  gameFinished(w, b, result, reason).catch(console.error)
 
   for (const side of ['w', 'b'] as const)
     send(game.players[side].id, {

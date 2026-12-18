@@ -70,7 +70,7 @@ export function GameScreen({ session }: { session: Session }) {
   const emptyList = searching ? (
     <>
       <Spinner />
-      {session.match ? 'En attente de votre adversaire…' : `Recherche d’un adversaire en ${session.cadence.name}…`}
+      {session.match || session.challenge ? 'En attente de votre adversaire…' : `Recherche d’un adversaire en ${session.cadence.name}…`}
     </>
   ) : (
     'Aucun coup pour l’instant.'

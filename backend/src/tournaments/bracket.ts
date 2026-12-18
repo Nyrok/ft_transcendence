@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { matchReady } from '../chat/notices.ts'
 import type { Tx } from '../db/client.ts'
 import { tournamentMatches, tournamentPlayers, tournaments } from '../db/schema.ts'
 import type { Tournament } from './find.ts'
@@ -20,5 +21,6 @@ export async function drawBracket(tx: Tx, tournament: Tournament) {
     for (let slot = 0; slot < count; slot++)
       matches.push({ tournamentId: tournament.id, round, slot, aId: round === 1 ? ids[2 * slot] : null, bId: round === 1 ? ids[2 * slot + 1] : null })
   await tx.insert(tournamentMatches).values(matches)
+  for (const match of matches) if (match.aId && match.bId) await matchReady(tx, match.aId, match.bId, tournament)
   await tx.update(tournaments).set({ status: 'running' }).where(eq(tournaments.id, tournament.id))
 }

@@ -14,7 +14,10 @@ type ServerPlayer = { pseudo: string; elo: number }
 export const toSeconds = (clock: Record<Color, number>) => ({ w: clock.w / 1000, b: clock.b / 1000 })
 
 // A game run by the server: this hook mirrors its state.
-export function useOnlineGame(cadence: Cadence, match: number | null, exit: string): Session {
+export type Known = { match: number | null; challenge: number | null }
+
+// `known` names an opponent already chosen: a tournament match, or a challenge sent in the chat.
+export function useOnlineGame(cadence: Cadence, { match, challenge }: Known, exit: string): Session {
   const { user, refresh } = useAuth()
   const navigate = useNavigate()
   const game = useRef(new Chess()).current
@@ -30,7 +33,7 @@ export function useOnlineGame(cadence: Cadence, match: number | null, exit: stri
   const mine = (line: ChatLine) => ({ ...line, from: line.from === user?.pseudo ? 'Vous' : line.from })
 
   const { connected, send } = useGameSocket(
-    () => !players && send(match ? { t: 'seek', match } : { t: 'seek', cadence: cadence.id }),
+    () => !players && send(match ? { t: 'seek', match } : challenge ? { t: 'seek', challenge } : { t: 'seek', cadence: cadence.id }),
     {
       game(m) {
         game.reset()
@@ -71,12 +74,13 @@ export function useOnlineGame(cadence: Cadence, match: number | null, exit: stri
   const { ping, received: pong } = usePing(connected, () => send({ t: 'ping' }))
 
   const seat = (player: ServerPlayer): SeatInfo => ({ name: player.pseudo, elo: player.elo, avatar: player.pseudo === user?.pseudo ? user.avatar : null })
-  const waiting: SeatInfo = { name: match ? 'En attente de votre adversaire…' : 'Recherche d’un adversaire…', elo: null }
+  const waiting: SeatInfo = { name: match || challenge ? 'En attente de votre adversaire…' : 'Recherche d’un adversaire…', elo: null }
 
   return {
     mode: 'online',
     cadence,
     match,
+    challenge,
     exit,
     game,
     me,

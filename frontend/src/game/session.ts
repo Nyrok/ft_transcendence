@@ -19,6 +19,7 @@ export type Session = {
   mode: Mode
   cadence: Cadence
   match: number | null
+  challenge?: number | null
   exit: string
   game: Chess
   me: Color

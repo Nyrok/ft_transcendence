@@ -58,7 +58,7 @@ export function Summary({ session, end, history, reviews, remarks, onGoTo }: Pro
       )}
 
       <div className="flex gap-2 border-t border-line p-4">
-        {mode !== 'watch' && !match && (
+        {mode !== 'watch' && !match && !session.challenge && (
           <button className={`${btn('primary')} flex-1`} onClick={() => navigate(0)}>
             <RotateCcw />
             {coached ? 'Revanche' : 'Rejouer'}
