@@ -1,7 +1,7 @@
 import { eq, or } from 'drizzle-orm'
 import { checkPassword } from '../auth/passwords.ts'
 import { db } from '../db/client.ts'
-import { friendships, messages, sessions, tournamentPlayers, tournaments, users } from '../db/schema.ts'
+import { friendships, importedGames, messages, sessions, tournamentPlayers, tournaments, users } from '../db/schema.ts'
 import { isPlaying, sockets, stopWaiting } from '../games/registry.ts'
 import { conflict, forbidden } from '../http/errors.ts'
 import { leave } from '../tournaments/registration.ts'
@@ -30,6 +30,7 @@ export async function deleteAccount(userId: number, password: string) {
     for (const { tournament } of joined) if (tournament.status === 'open') await leave(tx, tournament, userId)
     await tx.delete(friendships).where(or(eq(friendships.requesterId, userId), eq(friendships.addresseeId, userId)))
     await tx.delete(messages).where(or(eq(messages.senderId, userId), eq(messages.recipientId, userId)))
+    await tx.delete(importedGames).where(eq(importedGames.userId, userId))
     await tx.delete(sessions).where(eq(sessions.userId, userId))
     await tx
       .update(users)
