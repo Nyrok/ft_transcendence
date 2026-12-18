@@ -21,3 +21,10 @@ export function bookMove(line: string) {
   const opening = OPENINGS.find(([, moves]) => moves.startsWith(line))
   return opening && { name: opening[1] === line ? opening[0] : undefined }
 }
+
+// The moves that keep the game inside a known opening.
+export function bookReplies(played: string[]) {
+  const line = played.join(' ')
+  const next = OPENINGS.filter(([, moves]) => moves.startsWith(line) && moves.length > line.length).map(([, moves]) => moves.split(' ')[played.length])
+  return [...new Set(next)]
+}

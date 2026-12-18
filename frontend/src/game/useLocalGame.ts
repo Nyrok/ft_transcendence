@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
+import { useCoachMove } from '../ai/useCoachMove'
 import { useAuth } from '../auth/AuthProvider'
 import { coach } from '../coach/coach'
 import { saveAiGame } from '../data/services/dataService'
@@ -8,7 +9,6 @@ import { reasonLabel } from './labels'
 import { liveGame } from './liveGame'
 import { endByRules, lost, won } from './localEnd'
 import type { ChatLine, End, PlayerMove, Session } from './session'
-import { stubMove } from './stubAi'
 import { useBrowserOnline } from './useBrowserOnline'
 import { useLocalClock } from './useLocalClock'
 import { usePing } from './usePing'
@@ -38,11 +38,13 @@ export function useLocalGame(mode: 'ia' | 'direct', cadence: Cadence): Session {
     setEnd(endByRules(game, watching ? null : ME))
   }
 
+  const coachToMove = !watching && !end && game.turn() !== ME
+  useCoachMove(coachToMove ? game.history() : null, play)
+
   useEffect(() => {
-    if (end) return
-    const reply = watching ? liveGame.moves[moveCount] : game.turn() !== ME ? stubMove(game).san : undefined
-    if (!reply) return
-    const timer = setTimeout(() => play(reply), watching ? REPLAY_DELAY_MS : 600 + Math.random() * 1400)
+    const next = watching && !end ? liveGame.moves[moveCount] : undefined
+    if (!next) return
+    const timer = setTimeout(() => play(next), REPLAY_DELAY_MS)
     return () => clearTimeout(timer)
   }, [moveCount, end])
 
