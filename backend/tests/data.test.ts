@@ -189,6 +189,8 @@ assert.match(csvExport.text, /kasparov/)
 assert.match(csvExport.text, /magnus/)
 
 const accountExport = await api('/api/data/export?format=json&dataset=account', undefined, alice)
+const { outbox } = await import('../src/mail/send.ts')
+assert.deepEqual([outbox.at(-1)?.to, outbox.at(-1)?.subject], ['alice@test.local', 'Vos données ont été exportées'])
 assert.equal(accountExport.status, 200)
 assert.equal(accountExport.data.profile.pseudo, 'alice')
 assert.equal(accountExport.data.games.length, 5)

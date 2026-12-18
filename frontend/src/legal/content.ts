@@ -10,7 +10,7 @@ export const legalPages = {
       ['Ce que voient les autres joueurs', 'Votre pseudo, votre photo, votre ELO et votre statut en ligne sont visibles par les joueurs connectés. Votre adresse email n’est visible que par vous.'],
       ['Cookies', 'Le site dépose un seul cookie, qui maintient votre session pendant sept jours. Il n’est lisible que par le serveur et aucun traceur tiers n’est utilisé.'],
       ['Sécurité', 'Les échanges avec le serveur passent par HTTPS. Changer de mot de passe ferme vos sessions ouvertes sur d’autres appareils.'],
-      ['Vos droits', 'Vous pouvez modifier votre pseudo, votre email, votre mot de passe et votre photo depuis votre profil. Pour obtenir une copie de vos données ou faire supprimer votre compte, adressez-vous à l’équipe du projet.'],
+      ['Vos droits', 'Vous pouvez modifier votre pseudo, votre email, votre mot de passe et votre photo depuis votre profil. Depuis votre profil, vous pouvez aussi exporter toutes vos données et supprimer votre compte. Chacune de ces deux opérations vous est confirmée par email.'],
     ],
   },
   terms: {
