@@ -23,3 +23,16 @@ export async function friendList(me: number) {
     outgoing: pending.filter((row) => row.mine).map(card),
   }
 }
+
+export type Friendship = 'friends' | 'incoming' | 'outgoing' | 'none'
+
+// Where two players stand, seen from me.
+export async function friendship(me: number, other: number): Promise<Friendship> {
+  const { rows } = await db.execute<{ status: 'pending' | 'accepted'; mine: boolean }>(sql`
+    SELECT status, requester_id = ${me} AS mine FROM friendships
+    WHERE (requester_id = ${me} AND addressee_id = ${other}) OR (requester_id = ${other} AND addressee_id = ${me})`)
+  const [link] = rows
+  if (!link) return 'none'
+  if (link.status === 'accepted') return 'friends'
+  return link.mine ? 'outgoing' : 'incoming'
+}

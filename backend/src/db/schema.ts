@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { bigint, check, index, integer, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, index, integer, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core'
 
 const utcNow = (name: string) => timestamp(name, { mode: 'string' }).notNull().default(sql`(now() at time zone 'utc')`)
 
@@ -14,6 +14,8 @@ export const users = pgTable(
     bestElo: integer('best_elo').notNull().default(1200),
     avatar: text('avatar'),
     createdAt: utcNow('created_at'),
+    // Set when the account is deleted: the row stays for the opponents' game history.
+    deletedAt: timestamp('deleted_at', { mode: 'string' }),
   },
   (t) => [uniqueIndex('users_pseudo').on(sql`lower(${t.pseudo})`), uniqueIndex('users_email').on(sql`lower(${t.email})`)],
 )
@@ -117,4 +119,26 @@ export const tournamentMatches = pgTable(
     gameId: integer('game_id').references(() => games.id),
   },
   (t) => [unique('tournament_matches_place').on(t.tournamentId, t.round, t.slot)],
+)
+
+// Direct messages between two players, outside any game.
+export const messages = pgTable(
+  'messages',
+  {
+    id: serial('id').primaryKey(),
+    senderId: integer('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: integer('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    read: boolean('read').notNull().default(false),
+    sentAt: utcNow('sent_at'),
+  },
+  (t) => [
+    index('messages_sender_recipient').on(t.senderId, t.recipientId),
+    index('messages_recipient_sender').on(t.recipientId, t.senderId),
+    check('messages_not_self', sql`${t.senderId} <> ${t.recipientId}`),
+  ],
 )

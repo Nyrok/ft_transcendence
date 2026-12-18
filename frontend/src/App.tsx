@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthPage } from './auth/AuthPage'
+import { ChatPage } from './chat/pages/ChatPage'
 import { RequireAuth } from './auth/RequireAuth'
 import { FriendsPage } from './friends/FriendsPage'
 import { GamePage } from './game/GamePage'
@@ -7,6 +8,7 @@ import { PlayPage } from './game/PlayPage'
 import { HomePage } from './home/HomePage'
 import { LeaderboardPage } from './leaderboard/LeaderboardPage'
 import { LegalPage } from './legal/LegalPage'
+import { PlayerPage } from './players/pages/PlayerPage'
 import { ProfilePage } from './profile/ProfilePage'
 import { TournamentPage } from './tournaments/TournamentPage'
 import { TournamentsPage } from './tournaments/TournamentsPage'
@@ -27,6 +29,9 @@ export default function App() {
       <Route path="/tournois" element={<RequireAuth><TournamentsPage /></RequireAuth>} />
       <Route path="/tournois/:id" element={<RequireAuth><TournamentPage /></RequireAuth>} />
       <Route path="/amis" element={<RequireAuth><FriendsPage /></RequireAuth>} />
+      <Route path="/messages" element={<RequireAuth><ChatPage /></RequireAuth>} />
+      <Route path="/messages/:pseudo" element={<RequireAuth><ChatPage /></RequireAuth>} />
+      <Route path="/joueurs/:pseudo" element={<RequireAuth><PlayerPage /></RequireAuth>} />
       <Route path="/profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
       <Route path="/lobby" element={<Navigate to="/jouer" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,6 +1,7 @@
 import { Trophy } from 'lucide-react'
 import { Avatar } from '../ui/Avatar'
 import { Elo } from '../ui/Elo'
+import { PlayerLink } from '../ui/PlayerLink'
 import type { Ranked } from './LeaderboardPage'
 import { MEDALS, Rank } from './Rank'
 
@@ -17,7 +18,7 @@ export function Podium({ players, isMe }: { players: Ranked[]; isMe: (player: Ra
             <Trophy className="absolute right-2.5 top-2.5 size-4" style={{ color: MEDALS[index].color }} aria-label={`Trophée ${MEDALS[index].label}`} />
             <Rank rank={index + 1} large={first} />
             <Avatar name={player.pseudo} src={player.avatar} size={first ? 'lg' : 'xl'} />
-            <p className="max-w-full truncate font-semibold">{player.pseudo}</p>
+            <PlayerLink pseudo={player.pseudo} className="block max-w-full truncate font-semibold" />
             <Elo value={player.elo} className={`!font-extrabold leading-none tracking-tight ${first ? 'text-3xl' : 'text-2xl'}`} />
           </li>
         )

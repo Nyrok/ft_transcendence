@@ -1,10 +1,10 @@
 import type { User } from '../auth/user'
 import { gold } from '../ui/Elo'
 
-export function Figures({ user }: { user: User }) {
-  const { games, wins, best } = user.stats
+export function Figures({ elo, stats }: Pick<User, 'elo' | 'stats'>) {
+  const { games, wins, best } = stats
   const figures = [
-    { value: user.elo, label: 'ELO', rating: true },
+    { value: elo, label: 'ELO', rating: true },
     { value: best, label: 'Meilleur ELO', rating: true },
     { value: games, label: 'Parties' },
     { value: `${games ? Math.round((wins / games) * 100) : 0} %`, label: 'Victoires' },

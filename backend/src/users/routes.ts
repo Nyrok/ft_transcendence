@@ -1,15 +1,18 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { desc, eq } from 'drizzle-orm'
+import { desc, eq, isNull } from 'drizzle-orm'
 import { checkPassword, hashPassword } from '../auth/passwords.ts'
 import { check } from '../auth/rules.ts'
-import { closeOtherSessions } from '../auth/sessions.ts'
+import { closeOtherSessions, closeSession } from '../auth/sessions.ts'
 import { db, isDuplicate } from '../db/client.ts'
 import { users } from '../db/schema.ts'
 import { conflict, forbidden } from '../http/errors.ts'
 import { requireUser } from '../http/requireUser.ts'
 import { body } from '../http/schemas.ts'
 import { avatarUrl } from './avatarFiles.ts'
+import { deleteAccount } from './deleteAccount.ts'
+import { findPlayer } from './players.ts'
 import { profile } from './profile.ts'
+import { publicProfile } from './publicProfile.ts'
 
 export const userRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', requireUser)
@@ -40,8 +43,16 @@ export const userRoutes: FastifyPluginAsync = async (app) => {
     return profile(req.user.id)
   })
 
+  app.post<{ Body: { password: string } }>('/api/account/delete', { schema: body({ password: 'string' }) }, async (req, reply) => {
+    await deleteAccount(req.user.id, req.body.password)
+    await closeSession(reply, req.headers.cookie)
+    return {}
+  })
+
+  app.get<{ Params: { pseudo: string } }>('/api/players/:pseudo', async (req) => publicProfile(req.user.id, await findPlayer(req.params.pseudo)))
+
   app.get('/api/leaderboard', async () => {
-    const rows = await db.select({ pseudo: users.pseudo, elo: users.elo, avatar: users.avatar }).from(users).orderBy(desc(users.elo), users.pseudo).limit(20)
+    const rows = await db.select({ pseudo: users.pseudo, elo: users.elo, avatar: users.avatar }).from(users).where(isNull(users.deletedAt)).orderBy(desc(users.elo), users.pseudo).limit(20)
     return rows.map((row) => ({ ...row, avatar: avatarUrl(row.avatar) }))
   })
 }

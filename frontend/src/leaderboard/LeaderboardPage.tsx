@@ -5,6 +5,7 @@ import { AppShell } from '../layout/AppShell'
 import { PageTitle } from '../layout/PageTitle'
 import { Avatar } from '../ui/Avatar'
 import { Elo } from '../ui/Elo'
+import { PlayerLink } from '../ui/PlayerLink'
 import { Loading } from '../ui/Spinner'
 import { Podium } from './Podium'
 import { Rank } from './Rank'
@@ -30,7 +31,7 @@ export function LeaderboardPage() {
           <li key={player.pseudo} className={`flex items-center gap-3 rounded-md bg-panel px-3 py-2.5 ${isMe(player) ? 'ring-1 ring-accent' : ''}`}>
             <Rank rank={i + PODIUM + 1} />
             <Avatar name={player.pseudo} src={player.avatar} />
-            <span className="min-w-0 flex-1 truncate font-semibold">{player.pseudo}</span>
+            <PlayerLink pseudo={player.pseudo} className="block min-w-0 flex-1 truncate font-semibold" />
             <Elo value={player.elo} className="text-xl !font-extrabold tracking-tight" />
           </li>
         ))}
