@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthPage } from './auth/AuthPage'
 import { ChatPage } from './chat/pages/ChatPage'
+import { AnalyticsPage } from './data/pages/AnalyticsPage'
 import { RequireAuth } from './auth/RequireAuth'
 import { FriendsPage } from './friends/FriendsPage'
 import { GamePage } from './game/GamePage'
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="/classement" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
       <Route path="/tournois" element={<RequireAuth><TournamentsPage /></RequireAuth>} />
       <Route path="/tournois/:id" element={<RequireAuth><TournamentPage /></RequireAuth>} />
+      <Route path="/statistiques" element={<RequireAuth><AnalyticsPage /></RequireAuth>} />
       <Route path="/amis" element={<RequireAuth><FriendsPage /></RequireAuth>} />
       <Route path="/messages" element={<RequireAuth><ChatPage /></RequireAuth>} />
       <Route path="/messages/:pseudo" element={<RequireAuth><ChatPage /></RequireAuth>} />

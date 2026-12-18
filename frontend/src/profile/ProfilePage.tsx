@@ -4,6 +4,7 @@ import { AppShell } from '../layout/AppShell'
 import { PageTitle } from '../layout/PageTitle'
 import { btn } from '../ui/button'
 import { AvatarSection } from './AvatarSection'
+import { DataSection } from './DataSection'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { Figures } from './Figures'
 import { GameHistory } from './GameHistory'
@@ -24,6 +25,7 @@ export function ProfilePage() {
       <AvatarSection user={user} />
       <InfoSection user={user} />
       <PasswordSection user={user} />
+      <DataSection />
       <DeleteAccountSection user={user} />
       <button className={`${btn('secondary')} mt-6`} onClick={logout}>
         <LogOut />

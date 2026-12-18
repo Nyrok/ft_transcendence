@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
+import { notifyAnalyticsUpdate } from '../data/events.ts'
 import { db } from '../db/client.ts'
 import { games, users } from '../db/schema.ts'
 import { getPlayer } from '../users/players.ts'
@@ -31,6 +32,8 @@ async function record(game: Game, result: Result, reason: string) {
     if (game.match !== undefined && result !== 'd') await tournamentHooks.matchWon?.(tx, game.match, game.players[result].id, saved.id)
     return { w: { delta, now: white.elo + delta }, b: { delta: -delta, now: black.elo - delta } }
   })
+
+  notifyAnalyticsUpdate([w.id, b.id], 'game_finished')
 
   for (const side of ['w', 'b'] as const)
     send(game.players[side].id, {

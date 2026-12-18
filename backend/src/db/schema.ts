@@ -142,3 +142,52 @@ export const messages = pgTable(
     check('messages_not_self', sql`${t.senderId} <> ${t.recipientId}`),
   ],
 )
+
+// Finished games against the computer: personal statistics only, they never change the ELO.
+export const aiGames = pgTable(
+  'ai_games',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    color: text('color', { enum: ['w', 'b'] }).notNull(),
+    cadence: text('cadence').notNull(),
+    result: text('result', { enum: ['win', 'loss', 'draw'] }).notNull(),
+    reason: text('reason').notNull(),
+    moves: text('moves').notNull(),
+    endedAt: utcNow('ended_at'),
+  },
+  (t) => [
+    index('ai_games_user').on(t.userId),
+    check('ai_games_color', sql`${t.color} in ('w', 'b')`),
+    check('ai_games_result', sql`${t.result} in ('win', 'loss', 'draw')`),
+  ],
+)
+
+// Games imported or managed by a player for analytics, export/import, and bulk operations.
+export const importedGames = pgTable(
+  'imported_games',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    opponent: text('opponent').notNull(),
+    color: text('color', { enum: ['w', 'b'] }).notNull(),
+    cadence: text('cadence').notNull(),
+    result: text('result', { enum: ['win', 'loss', 'draw'] }).notNull(),
+    reason: text('reason').notNull(),
+    moves: text('moves').notNull().default(''),
+    delta: integer('delta').notNull().default(0),
+    tags: text('tags').notNull().default(''),
+    playedAt: utcNow('played_at'),
+    createdAt: utcNow('created_at'),
+  },
+  (t) => [
+    index('imported_games_user').on(t.userId),
+    index('imported_games_played_at').on(t.playedAt),
+    check('imported_games_color', sql`${t.color} in ('w', 'b')`),
+    check('imported_games_result', sql`${t.result} in ('win', 'loss', 'draw')`),
+  ],
+)
