@@ -22,6 +22,7 @@ import { otherColor, type Session } from './session'
 import { StatusLine } from './StatusLine'
 import { Summary } from './Summary'
 import { Table } from './Table'
+import { useArrowKeys } from './useArrowKeys'
 import { useHistoryView } from './useHistoryView'
 
 type Tab = 'partie' | 'chat' | 'bilan'
@@ -32,6 +33,7 @@ export function GameScreen({ session }: { session: Session }) {
   const coached = mode === 'ia'
   const history = game.history({ verbose: true })
   const { shown, ply, live, lastMove, goTo } = useHistoryView(game, history)
+  useArrowKeys(() => goTo(ply - 1), () => goTo(ply + 1))
   // Online, moves are only rated once the game is over: rating them live would be outside help.
   const reviewing = mode !== 'online' || !!end
   const reviews = useReviews(game, history.length, reviewing)
