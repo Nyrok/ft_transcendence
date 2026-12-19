@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Check, Clock, MessageCircle, UserMinus, UserPlus } from 'lucide-react'
+import { ChallengeButton } from '../../chat/components/ChallengeButton'
 import { useFriends } from '../../friends/FriendsProvider'
 import { btn } from '../../ui/button'
 import { Spinner } from '../../ui/Spinner'
@@ -28,6 +29,7 @@ export function PlayerActions({ pseudo, friendship, onChange }: { pseudo: string
           <MessageCircle />
           Envoyer un message
         </Link>
+        <ChallengeButton pseudo={pseudo} label="Défier" />
         <button className={btn(variant)} disabled={action.pending} onClick={onClick}>
           {action.pending ? <Spinner /> : <Icon />}
           {label}

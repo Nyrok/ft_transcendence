@@ -23,15 +23,31 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SMTP_URL: ${SMTP_URL:-smtp://mail:1025}
+      MAIL_FROM: ${MAIL_FROM:-Gotham Check <no-reply@gothamcheck.local>}
       COOKIE_SECURE: "1"
     volumes:
       - uploads:/data # uploaded avatars
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:3000/api/me
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Catches every mail the site sends and shows it at http://localhost:8025.
+  # Point SMTP_URL at a real server in .env to deliver them instead.
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"
     restart: unless-stopped
 
   web:
     build: frontend
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${HTTPS_PORT:-8443}:443"
     volumes:

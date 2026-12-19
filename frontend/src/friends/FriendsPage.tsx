@@ -1,5 +1,6 @@
 import { Check, Clock, Inbox, MessageCircle, Users, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { ChallengeButton } from '../chat/components/ChallengeButton'
 import { AppShell } from '../layout/AppShell'
 import { PageTitle } from '../layout/PageTitle'
 import { btn } from '../ui/button'
@@ -42,6 +43,7 @@ function Friends() {
             <Link to={`/messages/${encodeURIComponent(friend.pseudo)}`} className={btn('ghost')} aria-label={`Écrire à ${friend.pseudo}`} title="Message">
               <MessageCircle />
             </Link>
+            <ChallengeButton pseudo={friend.pseudo} variant="ghost" />
             <button className={btn('ghost')} disabled={busy} onClick={() => action.run(() => remove(friend.pseudo), `${friend.pseudo} a été retiré de vos amis.`)} aria-label={`Retirer ${friend.pseudo} de vos amis`} title="Retirer">
               <X />
             </button>

@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { badRequest } from '../http/errors.ts'
 import { requireUser } from '../http/requireUser.ts'
+import { confirmDataExport } from '../mail/confirmations.ts'
+import { emailOf } from '../users/players.ts'
 import { recordAiGame, type AiGameBody } from './aiGames.ts'
 import { buildAnalyticsReport, parseAnalyticsFilters } from './analytics.ts'
 import { liveMetrics, subscribeAnalytics } from './events.ts'
@@ -159,6 +161,7 @@ export const dataRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const exported = await exportUserData(req.user.id, req.user.pseudo, { format, dataset, ids })
+    if (dataset === 'account') await confirmDataExport(await emailOf(req.user.id), req.user.pseudo, format)
     return reply
       .headers({
         'Content-Type': exported.mime,

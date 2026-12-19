@@ -5,8 +5,8 @@ export const MATE = 100_000
 
 // ponytail: uses chess.js internals (_moves, _makeMove, _undoMove, _board): the public moves({ verbose: true })
 // is ~50x slower. chess.js is pinned to 1.x and review.test.ts fails if these change.
-type Raw = { piece: PieceSymbol; captured?: PieceSymbol }
-type Engine = {
+export type Raw = { piece: PieceSymbol; captured?: PieceSymbol }
+export type Engine = {
   _moves(o: { legal: boolean }): Raw[]
   _makeMove(m: Raw): void
   _undoMove(): unknown
@@ -30,7 +30,7 @@ export function evaluate(g: Chess) {
 }
 
 // Captures only, so a defended piece does not look free at the horizon.
-function quiesce(g: Chess, alpha: number, beta: number, depth: number): number {
+export function quiesce(g: Chess, alpha: number, beta: number, depth: number): number {
   const e = g as unknown as Engine
   const moves = e._moves({ legal: true })
   if (!moves.length) return g.inCheck() ? -MATE : 0
@@ -49,7 +49,7 @@ function quiesce(g: Chess, alpha: number, beta: number, depth: number): number {
 }
 
 // ponytail: 2 plies + captures on a material evaluation: it sees hung pieces and simple tactics,
-// nothing positional. Swap for the minimax engine (P5) or Stockfish when one lands.
+// nothing positional. The coach's own search is in ai/search.ts.
 export function scoreMoves(g: Chess): { move: Move; score: number }[] {
   const e = g as unknown as Engine
   return g

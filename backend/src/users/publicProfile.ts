@@ -4,7 +4,7 @@ import { users } from '../db/schema.ts'
 import { friendship } from '../friends/list.ts'
 import { statusOf } from '../friends/presence.ts'
 import { avatarUrl } from './avatarFiles.ts'
-import { gameStats, lastGames } from './profile.ts'
+import { gameStats, lastGames, rewards } from './profile.ts'
 
 // What any logged-in player may see of another one: no email.
 export async function publicProfile(me: number, id: number) {
@@ -22,5 +22,6 @@ export async function publicProfile(me: number, id: number) {
     friendship: id === me ? null : await friendship(me, id),
     stats: { ...stats, losses: stats.games - stats.wins - stats.draws, best },
     history: await lastGames(id),
+    ...(await rewards(id)),
   }
 }

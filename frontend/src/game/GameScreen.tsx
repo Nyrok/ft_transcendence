@@ -22,6 +22,7 @@ import { otherColor, type Session } from './session'
 import { StatusLine } from './StatusLine'
 import { Summary } from './Summary'
 import { Table } from './Table'
+import { useArrowKeys } from './useArrowKeys'
 import { useHistoryView } from './useHistoryView'
 
 type Tab = 'partie' | 'chat' | 'bilan'
@@ -32,6 +33,7 @@ export function GameScreen({ session }: { session: Session }) {
   const coached = mode === 'ia'
   const history = game.history({ verbose: true })
   const { shown, ply, live, lastMove, goTo } = useHistoryView(game, history)
+  useArrowKeys(() => goTo(ply - 1), () => goTo(ply + 1))
   // Online, moves are only rated once the game is over: rating them live would be outside help.
   const reviewing = mode !== 'online' || !!end
   const reviews = useReviews(game, history.length, reviewing)
@@ -48,7 +50,7 @@ export function GameScreen({ session }: { session: Session }) {
   const remarks = allRemarks.filter((remark) => remark.ply <= ply)
   const evaluation = reviews[Math.min(ply, reviews.length) - 1]?.eval ?? 0
   const higherRated = opponent.elo !== null && player.elo !== null && opponent.elo !== player.elo ? (opponent.elo > player.elo ? opponent : player) : null
-  const playable = mode === 'direct' || end || !live || searching ? null : me
+  const playable = mode === 'watch' || end || !live || searching ? null : me
 
   const seat = (info: typeof opponent, color: typeof me) => (
     <Seat
@@ -70,7 +72,7 @@ export function GameScreen({ session }: { session: Session }) {
   const emptyList = searching ? (
     <>
       <Spinner />
-      {session.match ? 'En attente de votre adversaire…' : `Recherche d’un adversaire en ${session.cadence.name}…`}
+      {session.match || session.challenge ? 'En attente de votre adversaire…' : `Recherche d’un adversaire en ${session.cadence.name}…`}
     </>
   ) : (
     'Aucun coup pour l’instant.'
@@ -105,7 +107,7 @@ export function GameScreen({ session }: { session: Session }) {
                 <GameActions session={session} onResign={() => setDialog('resign')} onOfferDraw={() => setDialog('draw')} />
               </>
             )}
-            {tab === 'chat' && <ChatPanel lines={session.chat} onSend={session.sendChat} />}
+            {tab === 'chat' && <ChatPanel lines={session.chat} onSend={session.sendChat} readOnly={mode === 'watch'} />}
             {tab === 'bilan' && end && <Summary session={session} end={end} history={history} reviews={reviews} remarks={allRemarks} onGoTo={goTo} />}
           </>
         }

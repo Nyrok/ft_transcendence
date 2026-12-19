@@ -4,7 +4,7 @@ import { btn } from '../../ui/button'
 import { Spinner } from '../../ui/Spinner'
 import { MAX_LENGTH } from '../services/chatService'
 
-export function MessageForm({ onSend }: { onSend: (text: string) => Promise<unknown> }) {
+export function MessageForm({ onSend, onTyping }: { onSend: (text: string) => Promise<unknown>; onTyping?: () => void }) {
   const [text, setText] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -34,7 +34,10 @@ export function MessageForm({ onSend }: { onSend: (text: string) => Promise<unkn
         <input
           id="message"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (e.target.value.trim()) onTyping?.()
+          }}
           maxLength={MAX_LENGTH}
           autoComplete="off"
           autoFocus

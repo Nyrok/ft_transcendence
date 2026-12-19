@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 process.env.DB_PATH = ':memory:'
 const { app } = await import('../src/app.ts')
 const { active } = await import('../src/games/registry.ts')
+const { outbox } = await import('../src/mail/send.ts')
 
 await app.listen({ port: 0 })
 const base = `http://localhost:${(app.server.address() as AddressInfo).port}`
@@ -37,6 +38,7 @@ assert.equal((await api('/api/account/delete', { password: 'echecs123' }, alice)
 active.delete(1)
 
 const deleted = await api('/api/account/delete', { password: 'echecs123' }, alice)
+assert.deepEqual([outbox.at(-1)?.to, outbox.at(-1)?.subject], ['alice@test.local', 'Votre compte a été supprimé'])
 assert.equal(deleted.status, 200)
 assert.match(deleted.cookie, /^sid=$/)
 

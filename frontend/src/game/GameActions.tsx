@@ -5,13 +5,13 @@ import type { Session } from './session'
 type Props = { session: Session; onResign: () => void; onOfferDraw: () => void }
 
 export function GameActions({ session, onResign, onOfferDraw }: Props) {
-  if (session.end || session.mode === 'direct') return null
+  if (session.end || session.mode === 'watch') return null
   if (session.searching)
     return (
       <div className="border-t border-line p-4">
         <button className={`${btn('secondary')} w-full`} onClick={session.cancelSearch}>
           <X />
-          {session.match ? 'Retour au tournoi' : 'Annuler la recherche'}
+          {session.match ? 'Retour au tournoi' : session.challenge ? 'Retour' : 'Annuler la recherche'}
         </button>
       </div>
     )

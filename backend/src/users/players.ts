@@ -6,6 +6,11 @@ import { badRequest, notFound } from '../http/errors.ts'
 
 export type Player = { id: number; pseudo: string; elo: number }
 
+export async function emailOf(id: number) {
+  const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, id))
+  return user.email
+}
+
 export async function getPlayer(id: number, tx: Tx = db): Promise<Player> {
   const [player] = await tx.select({ id: users.id, pseudo: users.pseudo, elo: users.elo }).from(users).where(eq(users.id, id))
   return player

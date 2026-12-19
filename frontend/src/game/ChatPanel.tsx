@@ -5,7 +5,7 @@ import type { ChatLine } from './session'
 
 const MAX_LENGTH = 300
 
-export function ChatPanel({ lines, onSend }: { lines: ChatLine[]; onSend: (text: string) => void }) {
+export function ChatPanel({ lines, onSend, readOnly = false }: { lines: ChatLine[]; onSend: (text: string) => void; readOnly?: boolean }) {
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const input = e.currentTarget.elements.namedItem('msg') as HTMLInputElement
@@ -28,15 +28,17 @@ export function ChatPanel({ lines, onSend }: { lines: ChatLine[]; onSend: (text:
         ))}
         {lines.length === 0 && <li className="text-mute">Aucun message pour l’instant.</li>}
       </ul>
-      <form onSubmit={submit} className="flex gap-2 border-t border-line p-4">
-        <label htmlFor="msg" className="sr-only">
-          Message
-        </label>
-        <input id="msg" name="msg" maxLength={MAX_LENGTH} autoComplete="off" placeholder="Écrire un message…" className="h-9 min-w-0 flex-1 rounded border border-line bg-ink px-3 placeholder:text-mute/60 focus:border-accent focus:outline-none" />
-        <button className={btn('primary')} aria-label="Envoyer">
-          <Send />
-        </button>
-      </form>
+      {!readOnly && (
+        <form onSubmit={submit} className="flex gap-2 border-t border-line p-4">
+          <label htmlFor="msg" className="sr-only">
+            Message
+          </label>
+          <input id="msg" name="msg" maxLength={MAX_LENGTH} autoComplete="off" placeholder="Écrire un message…" className="h-9 min-w-0 flex-1 rounded border border-line bg-ink px-3 placeholder:text-mute/60 focus:border-accent focus:outline-none" />
+          <button className={btn('primary')} aria-label="Envoyer">
+            <Send />
+          </button>
+        </form>
+      )}
     </>
   )
 }

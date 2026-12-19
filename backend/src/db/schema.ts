@@ -133,6 +133,11 @@ export const messages = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     text: text('text').notNull(),
+    // 'invite' carries a cadence in `data`, 'notice' an optional link.
+    kind: text('kind', { enum: ['text', 'invite', 'notice'] })
+      .notNull()
+      .default('text'),
+    data: text('data'),
     read: boolean('read').notNull().default(false),
     sentAt: utcNow('sent_at'),
   },
@@ -141,6 +146,19 @@ export const messages = pgTable(
     index('messages_recipient_sender').on(t.recipientId, t.senderId),
     check('messages_not_self', sql`${t.senderId} <> ${t.recipientId}`),
   ],
+)
+
+export const blocks = pgTable(
+  'blocks',
+  {
+    blockerId: integer('blocker_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: integer('blocked_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.blockerId, t.blockedId] })],
 )
 
 // Finished games against the computer: personal statistics only, they never change the ELO.
