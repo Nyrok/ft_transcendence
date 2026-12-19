@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ClipboardList, ListOrdered, MessageSquare } from 'lucide-react'
 import { Board } from '../board/Board'
+import { CoachFace } from '../coach/CoachFace'
 import { CoachFeed } from '../coach/CoachFeed'
 import { OPENING_LINE } from '../coach/comment'
+import { Lasers } from '../coach/Lasers'
+import { RAMPAGE, blunders } from '../coach/rage'
 import { remarksUpTo } from '../coach/remarks'
+import { useRampage } from '../coach/useRampage'
 import { AppShell } from '../layout/AppShell'
 import { EvalBar } from '../review/EvalBar'
 import { useReviews } from '../review/useReviews'
@@ -46,6 +50,16 @@ export function GameScreen({ session }: { session: Session }) {
     setTab('bilan')
   }, [end])
 
+  // The coach burns the board after too many blunders, and when it gets mated.
+  const blundered = coached ? blunders(history, reviews, me) : 0
+  const rampage = coached && (blundered >= RAMPAGE || (end?.result === 'win' && game.isCheckmate()))
+  const rage = rampage ? RAMPAGE : blundered
+  const lastBlunder = history.filter((move, i) => move.color === me && reviews[i]?.rating === 'blunder').at(-1)
+  const burnt = useRampage(rampage, game, lastBlunder?.to)
+  useEffect(() => {
+    if (rampage && !end) session.burn?.()
+  }, [rampage])
+
   const allRemarks = coached ? remarksUpTo(history, reviews, me, history.length) : []
   const remarks = allRemarks.filter((remark) => remark.ply <= ply)
   const evaluation = reviews[Math.min(ply, reviews.length) - 1]?.eval ?? 0
@@ -57,6 +71,7 @@ export function GameScreen({ session }: { session: Session }) {
       {...info}
       crown={mode === 'online' && info === higherRated}
       waiting={searching && info === opponent}
+      face={coached && info === opponent ? <CoachFace level={rage} /> : undefined}
       says={coached && info === opponent ? (remarks.at(-1)?.text ?? OPENING_LINE) : undefined}
       clock={clockText(clock[color])}
       running={game.turn() === color && !end && history.length > 0}
@@ -88,7 +103,7 @@ export function GameScreen({ session }: { session: Session }) {
             <div className="flex gap-1.5">
               {reviewing && <EvalBar cp={evaluation} delivered={shown.isCheckmate()} flipped={me === 'b'} />}
               <div className="min-w-0 flex-1">
-                <Board game={shown} orientation={me} playable={playable} lastMove={lastMove} mark={reviews[ply - 1]?.rating} flagged={live ? end?.flagged : null} onMove={(from, to, promotion) => session.play({ from, to, promotion })} />
+                <Board game={shown} orientation={me} playable={playable} lastMove={lastMove} mark={reviews[ply - 1]?.rating} flagged={live ? end?.flagged : null} burnt={live ? burnt : undefined} onMove={(from, to, promotion) => session.play({ from, to, promotion })} />
               </div>
             </div>
             {seat(player, me)}
@@ -103,7 +118,7 @@ export function GameScreen({ session }: { session: Session }) {
               <>
                 <MoveList history={history} reviews={reviews} ply={ply} live={live} onGoTo={goTo} empty={emptyList} />
                 <MoveNav ply={ply} last={history.length} onGoTo={goTo} />
-                {coached && <CoachFeed remarks={remarks} onGoTo={goTo} />}
+                {coached && <CoachFeed remarks={remarks} rage={rage} onGoTo={goTo} />}
                 <GameActions session={session} onResign={() => setDialog('resign')} onOfferDraw={() => setDialog('draw')} />
               </>
             )}
@@ -112,6 +127,7 @@ export function GameScreen({ session }: { session: Session }) {
           </>
         }
       />
+      {live && <Lasers target={burnt.at(-1)} shot={burnt.length} />}
       <ConfirmDialog
         open={dialog === 'resign'}
         title="Abandonner la partie ?"

@@ -2,6 +2,16 @@
 @import "@fontsource-variable/montserrat";
 
 /* Sober dark UI, one accent. Montserrat throughout: the free geometric sans closest to Gotham. */
+@keyframes rage {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  75% { transform: translate(2px, -1px); }
+}
+
+@keyframes zap {
+  to { opacity: 0; }
+}
+
 @theme {
   --font-sans: "Montserrat Variable", system-ui, sans-serif;
   --color-ink: #151515;      /* page background */

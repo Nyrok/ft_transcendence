@@ -9,4 +9,5 @@ export const reasonLabel: Record<string, string> = {
   resign: 'Abandon',
   agreement: 'Nulle acceptée',
   time: 'Temps écoulé',
+  laser: 'Laserisé',
 }

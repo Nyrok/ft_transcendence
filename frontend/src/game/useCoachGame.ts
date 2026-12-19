@@ -67,6 +67,7 @@ export function useCoachGame(cadence: Cadence): Session {
     ping,
     play,
     resign: () => setEnd(lost(reasonLabel.resign)),
+    burn: () => setEnd(lost(reasonLabel.laser)),
     offerDraw: nothing,
     acceptDraw: nothing,
     declineDraw: nothing,

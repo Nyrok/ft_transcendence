@@ -36,6 +36,7 @@ export type Session = {
   ping: number | null
   play: (move: PlayerMove) => void
   resign: () => void
+  burn?: () => void // the coach ends the game its own way
   offerDraw: () => void
   acceptDraw: () => void
   declineDraw: () => void

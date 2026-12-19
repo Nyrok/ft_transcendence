@@ -15,10 +15,11 @@ type Props = {
   lastMove?: { from: string; to: string } | null
   mark?: Rating | null
   flagged?: Color | null
+  burnt?: string[] // squares whose piece has been destroyed
   onMove?: (from: Square, to: Square, promotion?: PieceSymbol) => void
 }
 
-export function Board({ game, orientation = 'w', playable = null, lastMove, mark, flagged, onMove }: Props) {
+export function Board({ game, orientation = 'w', playable = null, lastMove, mark, flagged, burnt, onMove }: Props) {
   const [selected, setSelected] = useState<Square | null>(null)
   const [promotion, setPromotion] = useState<FromTo | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -95,6 +96,7 @@ export function Board({ game, orientation = 'w', playable = null, lastMove, mark
         pieces={pieces}
         cornerOf={cornerOf}
         mated={mated}
+        burnt={burnt}
         matedKing={mated ? checkSquare : undefined}
         flaggedKing={flagged ? kingSquare(game, flagged) : undefined}
         mark={mark && lastMove ? { square: lastMove.to, rating: mark } : null}
