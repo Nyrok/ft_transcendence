@@ -55,7 +55,7 @@ export function GameScreen({ session }: { session: Session }) {
   const rampage = coached && (blundered >= RAMPAGE || (end?.result === 'win' && game.isCheckmate()))
   const rage = rampage ? RAMPAGE : blundered
   const lastBlunder = history.filter((move, i) => move.color === me && reviews[i]?.rating === 'blunder').at(-1)
-  const burnt = useRampage(rampage, game, lastBlunder?.to)
+  const burnt = useRampage(rampage, game, me, lastBlunder?.to)
   useEffect(() => {
     if (rampage && !end) session.burn?.()
   }, [rampage])

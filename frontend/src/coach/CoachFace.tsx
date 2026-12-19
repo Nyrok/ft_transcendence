@@ -1,6 +1,6 @@
 import { coach } from './coach'
 
-const SIZES = [2.75, 3.75, 5.5, 10] // rem, one per rage level
+const SIZES = [2.75, 5, 8, 20] // rem, one per rage level
 const image = 'absolute inset-0 size-full rounded-full object-cover transition-opacity duration-700'
 
 // The calm face fades into the staring one, and the head grows with the rage. It overflows downwards, over the board.

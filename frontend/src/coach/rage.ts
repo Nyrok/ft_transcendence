@@ -7,14 +7,16 @@ export const RAMPAGE = 1
 export const blunders = (history: Move[], reviews: Review[], player: Color) =>
   reviews.filter((review, i) => review.rating === 'blunder' && history[i].color === player).length
 
-// The blundered piece first, then the others at random, kings last.
-export function laserOrder(pieces: { square: string; type: string }[], first?: string) {
-  const rank = (piece: { square: string; type: string }) => (piece.square === first ? 0 : piece.type === 'k' ? 2 : 1)
+type Target = { square: string; type: string; color: Color }
+
+// The blundered piece first, then the player's pieces, then the coach's own. Each king goes last of its side.
+export function laserOrder(pieces: Target[], player: Color, first?: string) {
+  const rank = (piece: Target) => (piece.square === first ? 0 : (piece.color === player ? 1 : 3) + (piece.type === 'k' ? 1 : 0))
   return pieces
     .map((piece) => ({ square: piece.square, key: rank(piece) + Math.random() }))
     .sort((a, b) => a.key - b.key)
     .map((piece) => piece.square)
 }
 
-// Milliseconds before shot number `shot`: it fires faster and faster.
-export const laserDelay = (shot: number) => Math.max(70, 950 * 0.84 ** shot)
+// Milliseconds before shot number `shot`: a long stare after the first, then faster and faster.
+export const laserDelay = (shot: number) => (shot === 0 ? 900 : Math.max(70, 3000 * 0.82 ** (shot - 1)))
