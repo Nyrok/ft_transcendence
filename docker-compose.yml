@@ -28,6 +28,11 @@ services:
       COOKIE_SECURE: "1"
     volumes:
       - uploads:/data # uploaded avatars
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:3000/api/me
+      interval: 2s
+      timeout: 3s
+      retries: 30
     restart: unless-stopped
 
   # Catches every mail the site sends and shows it at http://localhost:8025.
@@ -41,7 +46,8 @@ services:
   web:
     build: frontend
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${HTTPS_PORT:-8443}:443"
     volumes:

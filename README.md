@@ -28,7 +28,7 @@ Prerequisites: Docker with the Compose plugin, and `make`.
 make
 ```
 
-`make` copies `.env.example` to `.env` if there is none, then runs `docker compose up --build`. The site is then at **https://localhost:8443**. The certificate is self-signed, so the browser asks for confirmation once.
+That is the only command: dependencies are installed and the frontend is built inside the images, so neither Node nor npm is needed on the machine. `make` copies `.env.example` to `.env` if there is none, and returns once the site answers, at **https://localhost:8443**. The certificate is self-signed, so the browser asks for confirmation once.
 
 | Service | Role |
 |---|---|
@@ -39,7 +39,15 @@ make
 
 `.env` holds the HTTPS port, the PostgreSQL credentials and the mail settings. It is ignored by git; `.env.example` documents every variable. Change `POSTGRES_PASSWORD` before any real deployment.
 
-`make down` stops the stack.
+| Command | Effect |
+|---|---|
+| `make` | Build and start everything |
+| `make seed` | Create the test accounts `alice` and `bob`, password `echecs123` |
+| `make logs`, `make ps` | Follow the logs, list the containers |
+| `make stop`, `make start`, `make down` | Pause, resume, remove the containers |
+| `make clean` | Remove the containers and built images, keep the database |
+| `make fclean` | `clean`, plus every image and all the data |
+| `make re` | `fclean`, then `make` |
 
 ### Without Docker (development)
 
