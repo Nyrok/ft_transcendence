@@ -7,7 +7,7 @@
     "dev": "node src/db/seed.ts && node --watch src/server.ts",
     "start": "node src/server.ts",
     "seed": "node src/db/seed.ts",
-    "test": "node tests/games.test.ts && node tests/friends.test.ts && node tests/chat.test.ts && node tests/account.test.ts && node tests/profile.test.ts && node tests/tournaments.test.ts && node tests/data.test.ts && node tests/advancedChat.test.ts",
+    "test": "node tests/games.test.ts && node tests/friends.test.ts && node tests/chat.test.ts && node tests/account.test.ts && node tests/profile.test.ts && node tests/tournaments.test.ts && node tests/data.test.ts && node tests/advancedChat.test.ts && node tests/http.test.ts",
     "typecheck": "tsc",
     "db:generate": "drizzle-kit generate"
   },
