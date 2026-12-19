@@ -5,7 +5,7 @@ import { CoachFace } from '../coach/CoachFace'
 import { CoachFeed } from '../coach/CoachFeed'
 import { OPENING_LINE } from '../coach/comment'
 import { Lasers } from '../coach/Lasers'
-import { RAMPAGE, blunders } from '../coach/rage'
+import { FURY, RAMPAGE, blunders } from '../coach/rage'
 import { remarksUpTo } from '../coach/remarks'
 import { useRampage } from '../coach/useRampage'
 import { AppShell } from '../layout/AppShell'
@@ -53,7 +53,7 @@ export function GameScreen({ session }: { session: Session }) {
   // The coach burns the board after too many blunders, and when it gets mated.
   const blundered = coached ? blunders(history, reviews, me) : 0
   const rampage = coached && (blundered >= RAMPAGE || (end?.result === 'win' && game.isCheckmate()))
-  const rage = rampage ? RAMPAGE : blundered
+  const rage = rampage ? FURY : Math.min(blundered, FURY - 1)
   const lastBlunder = history.filter((move, i) => move.color === me && reviews[i]?.rating === 'blunder').at(-1)
   const burnt = useRampage(rampage, game, me, lastBlunder?.to)
   useEffect(() => {

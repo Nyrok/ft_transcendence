@@ -3,6 +3,7 @@ import type { Review } from '../review/classify'
 
 // Blunders before the coach burns the board. Below that it stops smiling, then looms.
 export const RAMPAGE = 1
+export const FURY = 3 // the face it makes while burning the board
 
 export const blunders = (history: Move[], reviews: Review[], player: Color) =>
   reviews.filter((review, i) => review.rating === 'blunder' && history[i].color === player).length
